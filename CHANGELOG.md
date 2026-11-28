@@ -2,7 +2,7 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
-## [Unreleased]
+## [1.1.8] - 2026-11-29
 ### Fixed
 Port từ Luka-Loop (chỉ tài liệu skill, không đổi mã).
 - **Quy tắc font của chế độ giữ thiết kế tự mâu thuẫn với class `.cjk`:** `si_layout.md` Mục 2.1 cấm khai báo `font-family` nào ngoài `--font-sans`/`--font-mono`, nhưng bộ CSS bắt buộc ở Mục 2.4 lại có `.cjk` dùng font có chân (Noto Serif SC, Yu Mincho, SimSun). Nay:
