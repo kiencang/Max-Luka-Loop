@@ -2,6 +2,16 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
+## [1.1.10] - 2026-11-29
+Port từ Luka-Loop v1.1.53 (chỉ tài liệu skill, không đổi mã).
+
+### Fixed
+- **Cải thiện thực chứng độ ổn định bố cục HTML & PDF trong `si_layout.md` (chế độ `pdf-to-html-vi-layout`):**
+  - **Chặn vỡ bố cục nhiều cột / thẻ KPI / lề bên khi xuất PDF & chuẩn hóa khổ giấy A4:** bắt buộc mọi truy vấn responsive màn hình nhỏ phải viết `@media screen and (max-width: ...)` (cấm viết thiếu `screen and` khiến vùng in A4 `~703px` kích hoạt nhầm bố cục 1 cột di động) và đặt `@page { size: A4; margin: 10mm 12mm; }` trong Global CSS mẫu (khổ ngang vẫn đổi sang `size: A4 landscape;`).
+  - **Chuẩn hóa công thức đánh số `.eq-row` / `.eq-main` / `.eq-num` & triệt tiêu thanh cuộn dọc thừa:** bổ sung bộ class công thức vào Global CSS mẫu (`overflow-x: auto; overflow-y: hidden; padding: 4px 0;` trên HTML, `.eq-main mjx-container { margin: 0 !important; }` và `overflow: visible !important;` trong `@media print`), đồng thời bắt buộc tách số hiệu `(1)`, `(4.3)` ra `<span class="eq-num">` thay vì nhồi `\qquad (1)` trong LaTeX — giúp số phương trình thẳng hàng sát mép phải trên HTML và xóa hoàn toàn thanh cuộn xám trên PDF.
+  - **Chống gãy số trang ở thanh đầu/chân trang:** thêm `.running-header > :last-child, .page-footer > :last-child { flex-shrink: 0; white-space: nowrap; }` để nhãn `Trang X / Y` / `Slide X / Y` không bị bẻ thành 2 dòng.
+- **Đồng bộ thông số kích thước `si_layout.md` trong `.agents/skills/pdf-to-html-vi-layout/SKILL.md`** (`~264 dòng / ~25 KB`).
+
 ## [1.1.9] - 2026-11-29
 Port từ Luka-Loop v1.1.51 (chỉ tài liệu skill, không đổi mã).
 
