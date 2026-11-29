@@ -2,7 +2,7 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
-## [Unreleased]
+## [1.1.9] - 2026-11-29
 Port từ Luka-Loop v1.1.51 (chỉ tài liệu skill, không đổi mã).
 
 ### Changed
