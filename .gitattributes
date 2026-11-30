@@ -31,5 +31,7 @@ tests export-ignore
 tests/** export-ignore
 dev export-ignore
 dev/** export-ignore
+demo export-ignore
+demo/** export-ignore
 .gitattributes export-ignore
 .editorconfig export-ignore
