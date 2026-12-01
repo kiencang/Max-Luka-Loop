@@ -2,6 +2,15 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
+## [1.1.13] - 2026-12-01
+Port từ Luka-Loop v1.1.57 (chỉ tài liệu skill, không đổi mã).
+
+### Changed
+- **Chuẩn hóa bộ thẻ mở–đóng thống nhất cho tệp trung gian `work\translated.md` & lồng `[FIG-LABELS]` vào trong `[FIG]` (skill `pdf-to-html-vi-layout`):**
+  - Mọi thẻ bọc nội dung trong `.agents/skills/pdf-to-html-vi-layout/si_translation.md` (`[HEADER]`, `[FOOTER]`, `[FIG: ...]`, `[FIG-LABELS]`, `[DIAGRAM-A]`, `[CALLOUT]`, `[FN]`) đều bắt buộc dùng cặp mở–đóng `[TAG] ... [/TAG]` (hỗ trợ cả 1 dòng lẫn nhiều dòng); chỉ 2 thẻ chèn vị trí không bọc văn bản (`[TBL-IMG: ...]` và `<!-- cont -->`) là thẻ đơn.
+  - Quy định đặt `[FIG-LABELS] ... [/FIG-LABELS]` lồng bên trong `[FIG: ...] ... [/FIG]` (ngay sau chú thích, hoặc làm nội dung duy nhất khi ảnh không có chú thích gốc) để ánh xạ 1–1 sang `<figure><img><figcaption>...<span class="fig-labels">...</span></figcaption></figure>` ở Bước 3, kèm ví dụ cấu trúc đầy đủ trong Mục 4 của `si_translation.md`.
+  - Đồng bộ quy tắc thẻ mở–đóng, danh sách chốt chặn rà sót thẻ thô và thông số kích thước `si_translation.md` (`~165 dòng / ~30 KB`) sang `.agents/skills/pdf-to-html-vi-layout/SKILL.md` và `.agents/skills/pdf-to-html-vi-layout/si_layout.md` (giữ nguyên phần mô tả đặc thù Egret của Max).
+
 ## [1.1.12] - 2026-12-01
 Port hỗ trợ OpenCode từ Luka-Loop v1.1.55–v1.1.56 cùng tài liệu minh họa PDF scan (chỉ tài liệu, bộ chuyển đổi và demo phát triển; không đổi mã công cụ).
 
