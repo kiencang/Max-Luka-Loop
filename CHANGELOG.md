@@ -2,13 +2,14 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
-## [Unreleased]
-Port từ Luka-Loop v1.1.55–v1.1.56 (chỉ tài liệu & bộ chuyển đổi, không đổi mã).
+## [1.1.12] - 2026-12-01
+Port hỗ trợ OpenCode từ Luka-Loop v1.1.55–v1.1.56 cùng tài liệu minh họa PDF scan (chỉ tài liệu, bộ chuyển đổi và demo phát triển; không đổi mã công cụ).
 
 ### Added
 - **Hỗ trợ môi trường OpenCode (kiểm chứng trên OpenCode 2.4.3):**
   - Bổ sung bộ chuyển đổi riêng `.agents/adapters/opencode.md` (dùng neo nối dần `<!-- MAX-LUKA-CONTINUE -->` đồng bộ với `claude-code.md`, timeout `240000 ms` cho Bước 1 Egret / Bước 4 xuất PDF): xử lý đúng hai dạng tệp đính kèm theo năng lực model (có PDF input vs. dòng `Attached file:` kèm đường dẫn tuyệt đối + `Test-Path`), bắt tín hiệu `this model does not support pdf input` và ngưỡng cứng `20 MiB` (`Media exceeds 20971520 byte ingestion limit`) để chuyển sang `RenderPages`, ghi đủ hai ngưỡng cắt của `read` (2.000 dòng và 50 KiB) và cấm đọc `opencode.db`.
   - Cập nhật `AGENTS.md` (nhận diện OpenCode qua khối `<env>` để đọc `opencode.md` ngay lượt Bước 1), bổ sung mục *Dùng với OpenCode* & mô tả cấu trúc trong `README.md`, và ghi nhận trong `dev/DEVELOPMENT.md`.
+- **Tài liệu minh họa PDF scan trong `demo/` & `README.md`:** bổ sung bộ mẫu scan mô phỏng `demo/Radon_Kit_Scan_Demo.pdf` (kèm script tạo lại `demo/build_scan_radon_kit_demo.py`), bản dịch HTML mẫu `demo/radon_test_kit_instructions_layout_vi.html`, ảnh minh họa `demo/demo-1.png` trên `README.md`, và loại trừ `demo/` khỏi gói `git archive` trong `.gitattributes`.
 
 ## [1.1.11] - 2026-11-30
 Port từ Luka-Loop v1.1.54 (chỉ tài liệu skill & bộ chuyển đổi, không đổi mã).
