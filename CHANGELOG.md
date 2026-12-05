@@ -2,6 +2,10 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
+## [1.1.14] - 2026-12-06
+### Added
+- **Auto-QA chặn tag trung gian còn sót trong HTML thành phẩm (`tools/src/html_qa.py`, `.agents/skills/pdf-to-html-vi/SKILL.md`, `.agents/skills/pdf-to-html-vi-layout/SKILL.md`, `si_layout.md`; port từ Luka-Loop):** QA từ chối `<!-- cont -->`, `<!-- p:N -->`/`<!-- /p:N -->`, `<!-- MAX-LUKA-CONTINUE -->` và thẻ ngoặc vuông của chế độ giữ thiết kế (`[HEADER]`, `[FIG: ...]`, `[TBL-IMG: ...]`, `[CALLOUT]`, `[FN]`...) còn sót trong bản cuối, cả dạng comment lẫn dạng chữ hiển thị; bỏ qua `<pre>`/`<code>`/`<textarea>` và comment ghi chú thông thường; kèm unit test dương/âm.
+
 ## [1.1.13] - 2026-12-01
 Port từ Luka-Loop v1.1.57 (chỉ tài liệu skill, không đổi mã).
 
