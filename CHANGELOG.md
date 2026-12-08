@@ -2,6 +2,12 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
+## [1.1.16] - 2026-12-09
+Port từ Luka-Loop v1.1.77 (chỉ tài liệu skill, không đổi mã).
+
+### Changed
+- **Dựng bố cục bằng cách nhìn lại trang gốc thay vì dựa vào trí nhớ từ pha dịch ở chế độ giữ thiết kế (`.agents/skills/pdf-to-html-vi-layout/SKILL.md`, `.agents/skills/pdf-to-html-vi-layout/si_layout.md`):** với tài liệu dài, pha dựng bố cục từng dựng trang theo trí nhớ nên đổi số cột và mất màu bảng. Bước 2 nay ghi rõ quy tắc "không đọc lại tệp PDF lần 2" (kể cả trong các tệp adapter) chỉ áp dụng cho pha dịch, và ảnh trang đã render được giữ lại để Bước 3 mở xem lại; Bước 3 có mục mới "Độ dài tài liệu & nhìn lại trang gốc": xem các trang tiêu biểu trước khi viết Global CSS, và trước mỗi cụm trang mở xem song song `work\pages\page_<p>.png` của cụm đó (hoặc `RenderPages` với `-Scale` mặc định nếu chưa có) rồi đối chiếu từng trang (số cột, bảng/hình vắt ngang, màu nền/chữ/ô bảng, đường kẻ, vị trí), áp dụng cho mọi độ dài tài liệu. Checklist Mục 5 của `si_layout.md` thành 6 điểm: điểm 2 kiểm tra số cột của từng trang so với ảnh gốc (vùng 1 cột, bảng/hình vắt ngang không bị nhốt vào một cột), điểm 6 mới yêu cầu mỗi trang được dựng ngay sau khi xem lại ảnh trang gốc; đồng bộ thông số dòng/KB của `si_layout.md` trong `SKILL.md` (`12/12` `test_skill_contracts.py` PASS).
+
 ## [1.1.15] - 2026-12-08
 Port từ Luka-Loop v1.1.75 – v1.1.76 (chỉ tài liệu skill, không đổi mã).
 
