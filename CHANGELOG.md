@@ -2,6 +2,13 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
+## [1.1.15] - 2026-12-08
+Port từ Luka-Loop v1.1.75 – v1.1.76 (chỉ tài liệu skill, không đổi mã).
+
+### Changed
+- **Siết chuẩn độ rộng trang & lề ngang cho tài liệu 1 cột ở chế độ giữ thiết kế (`.agents/skills/pdf-to-html-vi-layout/si_layout.md`, `.agents/skills/pdf-to-html-vi-layout/SKILL.md`):** thay hướng dẫn độ rộng cũ ở Mục 2.2 bằng bảng chọn 3 bậc (`--page-width`, `--page-pad-x`, lề in `@page`) nhắm vùng chữ thực `640px–680px` cho tài liệu 1 cột tiêu chuẩn (`760px–780px`), tách biệt với 1 cột có sidebar/bảng rất rộng (`820px–860px`) và 2–3 cột/slide ngang (`920px–1000px`), kèm quy tắc không kéo cả tài liệu 1 cột lên `>= 840px` chỉ vì vài bảng ngắn; đổi CSS mẫu từ `--page-width: 900px` sang `780px` kèm `--page-pad-x: 52px`, `@page { margin: 12mm 16mm; }`, thêm bước rà độ rộng vào Checklist Mục 5 và đồng bộ thông số dòng/KB của `si_layout.md` trong `SKILL.md`.
+- **Làm rõ dấu câu vắt trang `<!-- cont -->` thành cặp dấu ở ranh giới trang (`si_translation.md`, `si_layout.md`):** đặt `<!-- cont -->` ở cuối Trang `N` (sát ngay sau mảnh câu đầu, trước `[FN]`/`[FOOTER]`) và ở đầu Trang `N+1` (sát ngay trước phần câu còn lại, sau `[HEADER]`), chia câu tiếng Việt tại ranh giới cụm từ/mệnh đề tự nhiên thay vì "đánh dấu chính xác chỗ chia cắt" bên trong câu.
+
 ## [1.1.14] - 2026-12-06
 ### Added
 - **Auto-QA chặn tag trung gian còn sót trong HTML thành phẩm (`tools/src/html_qa.py`, `.agents/skills/pdf-to-html-vi/SKILL.md`, `.agents/skills/pdf-to-html-vi-layout/SKILL.md`, `si_layout.md`; port từ Luka-Loop):** QA từ chối `<!-- cont -->`, `<!-- p:N -->`/`<!-- /p:N -->`, `<!-- MAX-LUKA-CONTINUE -->` và thẻ ngoặc vuông của chế độ giữ thiết kế (`[HEADER]`, `[FIG: ...]`, `[TBL-IMG: ...]`, `[CALLOUT]`, `[FN]`...) còn sót trong bản cuối, cả dạng comment lẫn dạng chữ hiển thị; bỏ qua `<pre>`/`<code>`/`<textarea>` và comment ghi chú thông thường; kèm unit test dương/âm.
