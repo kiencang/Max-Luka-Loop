@@ -2,8 +2,8 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
-## [Unreleased]
-Port từ Luka-Loop (commit 0995367, chỉ tài liệu skill, không đổi mã).
+## [1.1.18] - 2026-12-09
+Port từ Luka-Loop v1.1.79 (chỉ tài liệu skill, không đổi mã).
 
 ### Changed
 - **Sơ đồ nhiều chữ lưu dưới dạng ảnh được dựng lại bằng HTML/CSS ở chế độ giữ thiết kế (`.agents/skills/pdf-to-html-vi-layout/si_translation.md`, `.agents/skills/pdf-to-html-vi-layout/si_layout.md`, `.agents/skills/pdf-to-html-vi-layout/SKILL.md`):** rà 5 phần của một báo cáo y khoa cho thấy các lưu đồ và chu trình được lưu trong PDF dưới dạng ảnh luôn bị giữ ảnh kèm khối "Nhãn trên hình (dịch)" dài, vì luật cũ xếp mọi hình `"raster"`/`"hybrid"` vào Nhóm B; trong khi sơ đồ cùng loại vẽ bằng nét vector lại được dựng lại đạt.
