@@ -2,8 +2,8 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
-## [Unreleased]
-Port từ Luka-Loop (commit f99f0db).
+## [1.1.17] - 2026-12-09
+Port từ Luka-Loop v1.1.78.
 
 ### Changed
 - **Luật chia cột theo dải ở chế độ giữ thiết kế, kèm cổng Auto-QA (`.agents/skills/pdf-to-html-vi-layout/si_layout.md`, `.agents/skills/pdf-to-html-vi-layout/SKILL.md`, `tools/src/html_qa.py`, `tools/src/packager.py`):** rà 5 chương sách nhiều hình cho thấy agent tự đặt lớp lưới `.two-col` cho cả những dải chỉ có chữ, giữ hoặc dời chỗ ngắt cột của bản gốc nên tiếng Việt dài hơn làm một cột dài hẳn ra, cột kia bỏ trống (29 khối lưới chỉ có chữ, nặng nhất lệch ~20 dòng).
