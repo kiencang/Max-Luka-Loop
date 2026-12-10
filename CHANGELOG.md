@@ -2,6 +2,12 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
+## [1.1.21] - 2026-12-11
+Port từ Luka-Loop v1.1.82 (chỉ tài liệu skill, không đổi mã).
+
+### Changed
+- **Danh sách ảnh bị cắt sai cần cắt lại ở cả hai skill (`.agents/skills/pdf-to-html-vi/SKILL.md`, `.agents/skills/pdf-to-html-vi-layout/SKILL.md`):** luật cắt lại ảnh bị cắt sai đã có sẵn; nay nêu rõ các trường hợp rõ ràng: thiếu một phần hình, mất nhãn trục (axis labels, tick labels), chú giải (legend) hay chữ trong hình, dính chữ ngoài hình (đoạn văn, chú thích hình). Bỏ trường hợp "gộp nhầm hai hình" vì các hình con thường thuộc cùng một hình, cắt tách ra dễ làm sai. Chỉ đổi câu chữ, không đổi luồng xử lý.
+
 ## [1.1.20] - 2026-12-11
 Port từ Luka-Loop v1.1.81 (chỉ tài liệu skill, không đổi mã).
 
