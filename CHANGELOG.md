@@ -2,6 +2,12 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
+## [1.1.20] - 2026-12-11
+Port từ Luka-Loop v1.1.81 (chỉ tài liệu skill, không đổi mã).
+
+### Changed
+- **Thuật ngữ web chuẩn trong chỉ dẫn của cả hai skill (`.agents/skills/pdf-to-html-vi-layout/si_layout.md`, `si_translation.md`, `SKILL.md`; `.agents/skills/pdf-to-html-vi/si_academic_html.md`, `SKILL.md`):** thay những từ dịch gượng hoặc sai nghĩa bằng thuật ngữ agent quen dùng trong ngành web: *Typography*, *sans-serif*, `font-weight` (thay cho "trọng số"), `badge`, *Base CSS*, *media query*, *Pre-flight Checklist*, "nhiễu (noise)" của bản scan (thay cho "tạp âm"), "thẻ trung gian (intermediate tags)", *reader shell*, *lightbox*, "khả năng truy cập (accessibility)", *semantic HTML*. Ba tệp `si_*.md` nay trùng hệt Luka-Loop; phần bộ tách hình Egret trong `SKILL.md` không đổi. Chỉ đổi câu chữ, không đổi luật.
+
 ## [1.1.19] - 2026-12-10
 Port từ Luka-Loop v1.1.80 (chỉ tài liệu skill, không đổi mã).
 
