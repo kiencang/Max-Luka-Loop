@@ -2,6 +2,12 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
+## [1.1.24] - 2026-12-12
+Port từ Luka-Loop v1.1.84 (chỉ tài liệu skill, không đổi mã).
+
+### Changed
+- **Bảng in xoay ngang và độ rộng cột bảng ở chế độ giữ thiết kế (`.agents/skills/pdf-to-html-vi-layout/si_layout.md`, `SKILL.md`):** bảng mà bản gốc in xoay 90° trên trang dọc, hoặc bảng trên trang gốc khổ ngang, được dựng thẳng trên trang `.page-landscape` rộng `1300px`, cuộn ngang trên màn hình hẹp, và riêng các trang này in ra khổ A4 ngang. Mục 3.4 yêu cầu để trình duyệt tự chia độ rộng cột theo nội dung, không cắt giữa chữ trong ô bảng; Checklist kiểm cả hai. Đồng bộ thông số `si_layout.md` trong `SKILL.md` (`~295 dòng / ~37 KB`).
+
 ## [1.1.23] - 2026-12-11
 ### Changed
 - **Dùng chung thẻ nối `<!-- LUKA-CONTINUE -->` với Luka-Loop (`.agents/skills/pdf-to-html-vi/SKILL.md`, `.agents/skills/pdf-to-html-vi-layout/SKILL.md`, `.agents/adapters/claude-code.md`, `.agents/adapters/opencode.md`):** tài liệu Max trước đây hướng dẫn agent dùng `<!-- MAX-LUKA-CONTINUE -->` khi ghi nối dần từng lô, khác tên nhưng cùng chức năng với thẻ của Luka-Loop, nên mỗi lần đồng bộ tài liệu từ Luka-Loop phải chừa riêng các dòng này. Nay dùng chung một tên. Auto-QA vẫn chặn cả hai tên nếu còn sót trong HTML thành phẩm (không đổi mã).
