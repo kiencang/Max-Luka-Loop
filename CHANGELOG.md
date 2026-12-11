@@ -2,6 +2,11 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
+## [Unreleased]
+### Changed
+- **Dùng chung thẻ nối `<!-- LUKA-CONTINUE -->` với Luka-Loop (`.agents/skills/pdf-to-html-vi/SKILL.md`, `.agents/skills/pdf-to-html-vi-layout/SKILL.md`, `.agents/adapters/claude-code.md`, `.agents/adapters/opencode.md`):** tài liệu Max trước đây hướng dẫn agent dùng `<!-- MAX-LUKA-CONTINUE -->` khi ghi nối dần từng lô, khác tên nhưng cùng chức năng với thẻ của Luka-Loop, nên mỗi lần đồng bộ tài liệu từ Luka-Loop phải chừa riêng các dòng này. Nay dùng chung một tên. Auto-QA vẫn chặn cả hai tên nếu còn sót trong HTML thành phẩm (không đổi mã).
+- **Câu phát hiện môi trường Antigravity trong hai `SKILL.md`** thêm tín hiệu `Artifact Directory Path` của Antigravity 2.0 (giữ `appDataDir` cho bản cũ), khớp với `AGENTS.md` và `.agents/adapters/antigravity.md`.
+
 ## [1.1.22] - 2026-12-11
 Port từ Luka-Loop v1.1.83 (ghim MathJax và vá xuất PDF; có đổi mã `html_qa.py`, `pdf_export.py`).
 
