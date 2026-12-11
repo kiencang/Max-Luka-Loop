@@ -2,6 +2,15 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
+## [Unreleased]
+Port từ Luka-Loop (ghim MathJax và vá xuất PDF; có đổi mã `html_qa.py`, `pdf_export.py`).
+
+### Security
+- **Ghim MathJax đúng phiên bản `3.2.2` (`tools/src/html_qa.py`, `.agents/skills/pdf-to-html-vi/si_academic_html.md`, `.agents/skills/pdf-to-html-vi-layout/si_layout.md`, hai `SKILL.md`):** thẻ `<script>` mẫu trước đây trỏ tới `mathjax@3`, địa chỉ tự đi theo bản 3.x mới nhất; vì CSP tin cả thư mục MathJax, một bản 3.x bị chèn mã độc trong tương lai sẽ lọt vào mọi bản dịch đã giao. npm không cho đăng lại cùng số phiên bản với nội dung khác, nên thẻ mẫu nay dùng `mathjax@3.2.2` (bản 3.x cuối cùng, phát hành 2022; `mathjax@3` hiện trả về đúng tệp này nên hiển thị không đổi). Auto-QA chỉ chấp nhận `3.2.2` từ jsDelivr hoặc cdnjs, thông báo lỗi ghi sẵn thẻ đúng; test mới bảo đảm thẻ trong hai tệp SI khớp địa chỉ Auto-QA chấp nhận. Bản dịch đã giao không bị ảnh hưởng. Port từ skill-luka-loop (`cd43256`).
+
+### Fixed
+- **Xuất PDF không còn báo lỗi nhầm khi môi trường có biến `__COMPAT_LAYER` (`tools/src/pdf_export.py`):** khi tiến trình cha mang biến tương thích ứng dụng của Windows (gặp dạng `__COMPAT_LAYER=DetectorsAppHealth` trong một số ứng dụng desktop; PowerShell 7 truyền biến này xuống, Windows PowerShell 5.1 thì không), Edge tự khởi động lại và tiến trình được gọi thoát với mã 0 trước khi PDF được ghi, nên công cụ báo "Headless browser failed to export PDF (exit=0)" dù PDF xuất hiện ngay sau đó. Nay chỉ bản sao môi trường truyền cho Edge bỏ biến này; môi trường của máy và các lệnh khác giữ nguyên, các lớp an toàn khi in PDF (hồ sơ tạm, danh sách tên miền cho phép, CSP) không đổi. Bộ test PowerShell 7 chạy trong môi trường có biến này từ 14/17 lên 17/17.
+
 ## [1.1.21] - 2026-12-11
 Port từ Luka-Loop v1.1.82 (chỉ tài liệu skill, không đổi mã).
 
