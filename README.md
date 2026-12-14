@@ -3,7 +3,7 @@ Công cụ AI Agent tự động dịch tài liệu PDF từ tiếng Anh sang ti
 
 ![Minh họa dịch tài liệu PDF scan giữ bố cục bằng Max Luka Loop](./demo/demo-1.png)
 
-- Định dạng đầu vào: PDF, ngưỡng tối đa **300 trang** và **1.000 hình** cho mỗi tệp PDF; với sách hoặc tài liệu dài hơn, hãy tách nhỏ theo chương/phần trước khi dịch). Ở phiên bản này, ngay cả **PDF scan cũng được tự động cắt hình**, đây là điểm mạnh nhất của công cụ so với phiên bản nhỏ gọn hơn của nó.
+- Định dạng đầu vào: PDF, giới hạn an toàn tối đa khi dịch liền một mạch là **300 trang** và **1.000 hình** cho mỗi tệp PDF (nghĩa là bạn dịch một cuốn 1000 trang cũng được, nhưng không dịch liền một lèo trong một phiên quá 300 trang được, bạn cần tách ra dịch dần); với sách hoặc tài liệu dài hơn, hãy tách nhỏ theo chương/phần trước khi dịch). Ở phiên bản này, ngay cả **PDF scan cũng được tự động cắt hình**, đây là điểm mạnh nhất của công cụ so với phiên bản nhỏ gọn hơn của nó.
 - Định dạng đầu ra mặc định: Bản dịch tiếng Việt trả về ở cả 2 định dạng đồng thời là HTML và PDF. Định dạng HTML thường có kết quả hiển thị tốt hơn.
 
 PS: Nếu file PDF bạn hay dùng để dịch là file tiêu chuẩn (không phải dạng scan), bạn có thể sử dụng phiên bản nhỏ gọn hơn của Max-Luka-Loop ở đây: https://github.com/kiencang/Luka-Loop
