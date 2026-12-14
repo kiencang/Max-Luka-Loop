@@ -12,8 +12,9 @@ param(
     [ValidateSet('EmbedImages', 'HtmlToPdf')]
     [string]$Action,
 
-    [Parameter(Mandatory = $true)]
-    [string]$HtmlPath,
+    [string]$HtmlPath = '',
+    [string]$HeadPath = '',
+    [string]$PlanPath = '',
 
     [string]$OutHtmlPath = '',
     [string]$OutPdfPath = '',
@@ -46,9 +47,26 @@ if ((($pathGuardsItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint)
 . $pathGuardsScript
 
 if ($Action -eq 'EmbedImages') {
-    $exeArgs = @(
-        '--mode', 'embed-images',
-        "--html=$HtmlPath",
+    $hasHtml = ($HtmlPath -and $HtmlPath.Trim())
+    $hasHead = ($HeadPath -and $HeadPath.Trim())
+    $hasPlan = ($PlanPath -and $PlanPath.Trim())
+    if ($hasHtml -and ($hasHead -or $hasPlan)) {
+        throw 'Pass either -HtmlPath OR (-HeadPath and -PlanPath), not both.'
+    }
+    if ($hasHead -ne $hasPlan) {
+        throw 'Both -HeadPath and -PlanPath are required together when assembling chunked HTML.'
+    }
+    if (-not $hasHtml -and -not $hasHead) {
+        throw 'Provide either -HtmlPath or both -HeadPath and -PlanPath.'
+    }
+
+    $exeArgs = @('--mode', 'embed-images')
+    if ($hasHtml) {
+        $exeArgs += "--html=$HtmlPath"
+    } else {
+        $exeArgs += @("--head=$HeadPath", "--plan=$PlanPath")
+    }
+    $exeArgs += @(
         "--quality=$JpegQuality",
         "--max-width=$MaxImageWidth",
         "--timeout-seconds=$PdfTimeoutSeconds"
@@ -70,6 +88,9 @@ if ($Action -eq 'EmbedImages') {
     }
     Invoke-ExtractAssetsExe -Arguments $exeArgs
 } else {
+    if (-not $HtmlPath -or -not $HtmlPath.Trim()) {
+        throw '-HtmlPath is required for -Action HtmlToPdf'
+    }
     $exeArgs = @(
         '--mode', 'html-to-pdf',
         "--html=$HtmlPath",

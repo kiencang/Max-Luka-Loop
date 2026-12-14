@@ -17,6 +17,7 @@ CLI Entry Point & PyInstaller Build Source for `extract_assets.exe`.
 Dispatches all portable operations across dedicated modules:
   - `figure_detector/`: Layout-aware figure/caption detection and extraction (package, one module per phase)
   - `image_ops.py`: Lazy PyMuPDF loader, page rendering, JSON cropping, image optimization
+  - `chunk_ops.py`: Long-document chunk planning (`plan-chunks`), Phase 2 Markdown verification (`check-chunks`), and HTML assembly
   - `packager.py`: Step 4 entry point — Base64 embedding, then reader shell, Auto-QA and optional PDF via:
       `reader_shell.py` (shell + CSP injection), `html_qa.py` (Auto-QA scanner),
       `pdf_export.py` (headless Edge/Chrome), `output_paths.py` (output naming & post-output cleanup)
@@ -37,6 +38,14 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+from chunk_ops import (
+    DEFAULT_MAX_CHUNK_PAGES,
+    MAX_CHUNK_PAGES,
+    MIN_CHUNK_PAGES,
+    assemble_html_from_chunks,
+    check_md_chunks,
+    plan_chunks,
+)
 from figure_detector import extract_images
 from image_ops import _optimize_image_bytes, crop_from_json, render_pages
 from packager import embed_images_and_package
@@ -87,6 +96,7 @@ _SCALE = _number_in_range(float, 0.5, 10.0, "--scale")
 _QUALITY = _number_in_range(int, 1, 100, "--quality")
 _MAX_WIDTH = _number_in_range(int, 0, 10000, "--max-width")
 _TIMEOUT = _number_in_range(int, 5, 600, "--timeout-seconds")
+_MAX_CHUNK_PAGES = _number_in_range(int, MIN_CHUNK_PAGES, MAX_CHUNK_PAGES, "--max-pages")
 
 
 # ------------------------------------------------------------------------------
@@ -154,8 +164,29 @@ def _run_crop_json(args: argparse.Namespace) -> None:
     crop_from_json(args.spec, args.out_dir)
 
 
+def _add_plan_chunks_args(ap: argparse.ArgumentParser) -> None:
+    ap.add_argument("--manifest", type=Path, default=Path("work/assets/manifest.json"))
+    ap.add_argument("--out-dir", type=Path, default=Path("work/chunks"))
+    ap.add_argument("--max-pages", type=_MAX_CHUNK_PAGES, default=DEFAULT_MAX_CHUNK_PAGES)
+
+
+def _run_plan_chunks(args: argparse.Namespace) -> None:
+    plan_chunks(args.manifest, out_dir=args.out_dir, max_pages=args.max_pages)
+
+
+def _add_check_chunks_args(ap: argparse.ArgumentParser) -> None:
+    ap.add_argument("--plan", type=Path, default=Path("work/chunks/plan.json"))
+    ap.add_argument("--glossary", type=Path, default=Path("work/glossary.md"))
+
+
+def _run_check_chunks(args: argparse.Namespace) -> None:
+    check_md_chunks(args.plan, glossary_path=args.glossary)
+
+
 def _add_embed_images_args(ap: argparse.ArgumentParser) -> None:
-    ap.add_argument("--html", type=Path, required=True)
+    ap.add_argument("--html", type=Path, default=None)
+    ap.add_argument("--head", type=Path, default=None)
+    ap.add_argument("--plan", type=Path, default=None)
     ap.add_argument("--out-html", type=str, default="")
     ap.add_argument("--out-pdf", type=str, default="")
     ap.add_argument("--also-pdf", action="store_true")
@@ -167,8 +198,20 @@ def _add_embed_images_args(ap: argparse.ArgumentParser) -> None:
 
 
 def _run_embed_images(args: argparse.Namespace) -> None:
+    has_html = args.html is not None and bool(str(args.html).strip())
+    has_head = args.head is not None and bool(str(args.head).strip())
+    has_plan = args.plan is not None and bool(str(args.plan).strip())
+    if has_html and (has_head or has_plan):
+        raise ValueError("Pass either -HtmlPath OR (-HeadPath and -PlanPath), not both.")
+    if has_head != has_plan:
+        raise ValueError("Both -HeadPath and -PlanPath are required together when assembling chunked HTML.")
+    if not has_html and not has_head:
+        raise ValueError("Provide either -HtmlPath or both -HeadPath and -PlanPath.")
+
+    target_html = assemble_html_from_chunks(args.head, args.plan) if has_head else args.html
+    assert target_html is not None
     embed_images_and_package(
-        html_path=args.html,
+        html_path=target_html,
         optimize_image_bytes_fn=_optimize_image_bytes,
         out_html_path=args.out_html,
         out_pdf_path=args.out_pdf,
@@ -212,6 +255,16 @@ _MODES: dict[
         "Crop PNG regions from JSON spec with optional auto-trim",
         _add_crop_json_args,
         _run_crop_json,
+    ),
+    "plan-chunks": (
+        "Split manifest.json into balanced page chunks (<= 25 pages) for long-document subagent translation",
+        _add_plan_chunks_args,
+        _run_plan_chunks,
+    ),
+    "check-chunks": (
+        "Verify Phase 2 chunk Markdown files cover pages 1..total_pages cleanly before Phase 3",
+        _add_check_chunks_args,
+        _run_check_chunks,
     ),
     "embed-images": (
         "Embed images in memory, inject reader shell, run QA, and optionally export PDF",

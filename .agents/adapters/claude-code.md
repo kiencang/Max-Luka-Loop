@@ -32,4 +32,14 @@ Người dùng đưa tệp PDF theo một trong hai cách; cả hai đều dùng
 | "đọc tệp", "đọc trọn 1 lần" (các tệp SI) | `Read` cả tệp — các tệp SI đều nhỏ hơn giới hạn một lần đọc của `Read` |
 | "đọc theo từng đoạn" (`manifest.json` lớn, `work\translated.md` dài) | `Read` với `offset`/`limit` |
 | "mở xem song song trong 1 lượt" các ảnh đã tách | Nhiều lệnh `Read` trong **cùng một lượt trả lời**, mỗi lệnh một đường dẫn ảnh cụ thể, không dùng ký tự đại diện `*` |
-| "ghi nối dần" vào `work\draft.html` / `work\translated.md` / `work\glossary.md` | Lô đầu: `Write` tạo tệp và đặt dòng đánh dấu `<!-- LUKA-CONTINUE -->` ngay trước phần đóng (`</article></body></html>` hoặc cuối tệp Markdown). Mỗi lô sau: `Edit` thay dòng đánh dấu bằng nội dung lô mới **kèm lại** dòng đánh dấu. Lô cuối: xóa dòng đánh dấu |
+| "ghi nối dần" vào `work\draft.html` / `work\translated.md` / `work\glossary.md` / `work\chunks\chunk_XX.*` | Lô đầu: `Write` tạo tệp và đặt dòng đánh dấu `<!-- LUKA-CONTINUE -->` ngay trước phần đóng (`</article></body></html>` với tệp HTML đầy đủ, hoặc cuối tệp với Markdown và mảnh HTML `chunk_XX_sections.html`). Mỗi lô sau: `Edit` thay dòng đánh dấu bằng nội dung lô mới **kèm lại** dòng đánh dấu. Lô cuối: xóa dòng đánh dấu (không thêm `</body></html>` vào mảnh HTML khúc) |
+| "khởi chạy subagent mới trong cùng workspace" (tài liệu dài `> 35` trang ở `si_long_doc.md`) | Công cụ `Agent` (dùng chung thư mục dự án, **không** bật worktree cô lập). Luôn khởi chạy subagent mới cho từng khúc (không tái sử dụng subagent đã xong khúc trước); nhắc subagent chạy nguyên văn từng lệnh `tools\*.ps1` riêng lẻ (không nối `&&`/`;`) để khớp `.claude/settings.json` và dùng `RenderPages` cho PDF `> 10` trang. Chi tiết ở mục 5 |
+
+## 5. Tài liệu dài: điều phối subagent (`si_long_doc.md`)
+
+- **Không hỏi lại người dùng:** Yêu cầu dịch tài liệu `> 35` trang của người dùng đã bao gồm việc dùng subagent theo `si_long_doc.md`. Cứ tạo subagent theo đúng quy trình, không xin phép giữa chừng.
+- **Kiểu subagent:** Gọi `Agent` với kiểu mặc định `general-purpose` (hoặc bỏ trống `subagent_type`). **Không** dùng kiểu `fork`: subagent `fork` thừa hưởng toàn bộ cuộc trò chuyện của Agent chính, mất hẳn ngữ cảnh sạch mà `si_long_doc.md` cần. **Không** truyền `isolation: "worktree"`, và **không** hạ `model` xuống bản nhỏ hơn phiên chính (để trống `model` để thừa hưởng model hiện tại).
+- **Mỗi khúc một lần gọi `Agent` mới:** Không giao khúc sau cho subagent đã xong bằng cách gửi tiếp tin nhắn (`SendMessage`).
+- **Chờ kết quả thật, không đoán:**
+  - *Pha Dịch (tuần tự):* chỉ gọi `Agent` cho khúc sau khi đã nhận báo cáo của khúc trước (kèm mảnh câu nối nếu có). Nếu subagent chạy nền, chờ thông báo hoàn tất của nó; không tự suy đoán kết quả và không mở tệp khúc để dò xem subagent xong chưa.
+  - *Pha Layout (song song):* gọi `Agent` cho tối đa 3–4 khúc **trong cùng một lượt trả lời**. Nếu nhận được thông báo hoàn tất riêng của từng subagent, mở khúc kế tiếp ngay khi một subagent xong. Nếu các lời gọi trả kết quả cùng lúc (chạy chặn), chạy theo đợt 3–4 khúc là đủ.
