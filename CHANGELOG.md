@@ -2,6 +2,17 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
+## [1.1.25] - 2026-12-14
+Port chế độ dịch tài liệu dài bằng subagent từ Luka-Loop v1.1.85–v1.1.87 (có đổi mã `chunk_ops.py`, `extract_assets.py`, `pdf_fallback_tools.ps1`, `html_packager.ps1` và giữ nguyên bộ tách hình Egret cho PDF scan).
+
+### Added
+- **Chế độ dịch tài liệu dài bằng subagent ở skill giữ thiết kế (`> 35` trang, tối đa `25` trang/khúc — `.agents/skills/pdf-to-html-vi-layout/si_long_doc.md`, `SKILL.md`, `tools/src/chunk_ops.py`, `tools/src/extract_assets.py`, `tools/pdf_fallback_tools.ps1`, `tools/html_packager.ps1`):** với PDF dài trên 35 trang (tới 300 trang, kể cả PDF scan đã được Egret tách hình ở Bước 1), Agent chính chia tài liệu thành các khúc cân bằng tối đa 25 trang (`-Action PlanChunks`, mặc định `-MaxPages 25`) để mỗi subagent làm việc trong ngữ cảnh sạch hoàn toàn thay vì dồn toàn bộ vào một phiên dài. Pha Dịch chạy tuần tự từng khúc để nối thông `work\glossary.md` và gối đầu 1 trang ranh giới (kèm kiểm tra toàn vẹn `-Action CheckChunks` và chọn tối thiểu 10 trang mẫu tiêu biểu); Pha Dựng Layout chốt 1 bộ giao diện chung (`work\theme_head.html`) rồi chạy song song cuốn chiếu tối đa 3–4 subagent; Bước 4 (`-HeadPath` + `-PlanPath`) tự lắp ghép, chuyển `<style>` scoped lên `<head>`, kiểm đủ 100% số trang, chặn tụt trên 60% số từ rồi chạy Auto-QA, nhúng Base64 và xuất song song HTML + PDF.
+- **Cập nhật tiến độ theo thời gian thực khi điều phối subagent (`si_long_doc.md`):** Agent chính xuất một dòng trạng thái ngắn bằng tiếng Việt ở mỗi mốc chuyển pha và chuyển khúc mà không dừng giữa chừng.
+
+### Changed
+- **Đồng bộ 3 bộ chuyển đổi môi trường (`.agents/adapters/antigravity.md`, `claude-code.md`, `opencode.md`) & `README.md`:** bổ sung hướng dẫn ánh xạ gọi subagent trong cùng workspace cho tài liệu trên 35 trang (Antigravity `invoke_subagent` `self`/`inherit`; Claude Code `Agent` kiểu `general-purpose`, cấm `fork`/`worktree`, không hạ model, không hỏi lại; OpenCode dùng subagent cùng workspace hoặc dự phòng 1 agent).
+- **Thuật ngữ tiếng Anh mở ngoặc trong tài liệu giữ thiết kế (`.agents/skills/pdf-to-html-vi-layout/si_translation.md`, `si_layout.md`):** bổ sung chú giải tiếng Anh ngắn cho các khái niệm dễ hiểu nhầm (*cumulative glossary*, *de-hyphenate line-wrap breaks*, *cross-page split sentence*, *CSS multi-column layout*, *rotated 90° / broadside table*…), khớp hoàn toàn với Luka-Loop.
+
 ## [1.1.24] - 2026-12-12
 Port từ Luka-Loop v1.1.84 (chỉ tài liệu skill, không đổi mã).
 
