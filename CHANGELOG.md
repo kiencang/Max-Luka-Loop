@@ -2,6 +2,15 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
+## [1.1.26] - 2026-12-16
+Port từ Luka-Loop v1.1.88 (chỉ tài liệu skill, không đổi mã sản phẩm), kèm thêm test.
+
+### Changed
+- **Sàn chiều cao trang trên màn hình ở chế độ giữ thiết kế (`.agents/skills/pdf-to-html-vi-layout/si_layout.md`):** Base CSS thêm biến `--page-min-height` (`800px`, trang `.page-landscape` `600px`) và quy tắc `@media screen { .pdf-page { min-height: var(--page-min-height); } }`, để trang gốc để trắng hoặc chỉ có vài dòng (trang mở chương, trang chuyển phần, mục lục ngắn) không còn co thành một dải mỏng khi xem HTML. Trang đầy nội dung vẫn tự giãn (`height: auto`); khối `@media print` giữ nguyên nên PDF xuất ra không đổi (đã in thử bằng Edge headless: cùng số tờ, cùng nội dung từng tờ; `min-height` nội tuyến Agent tự đặt vẫn được tôn trọng). Mục 2.2 yêu cầu giữ trang gốc để trắng thành một `<section class="pdf-page">` kèm dòng chú thích mờ *(Trang này để trống trong bản gốc.)*, không bỏ trang. Đối chiếu trên 445 trang bản dịch thật (16 tài liệu của Luka-Loop, 4 của skill-luka-loop): chỉ 2 trang thưa đổi chiều cao. Khớp hoàn toàn với Luka-Loop v1.1.88.
+
+### Added
+- **Test cho các nhánh lỗi của `chunk_ops` và `path_guards` (`tests/test_chunk_ops_validation.py`, `tests/test_path_guards.py`):** 51 test mới, chỉ cần thư viện chuẩn, kiểm tra `manifest.json`/`plan.json` hỏng, dấu trang Markdown sai, mảnh HTML lỗi khi lắp ghép, đường dẫn UNC/ADS/junction và dọn `work\` khi tệp bị khóa. Độ phủ `chunk_ops` từ 81% lên 97%, `path_guards` từ 81% lên 94%, toàn `tools/src` từ 89% lên 92%; so sánh đường dẫn trong test chịu được `TEMP` dạng tên ngắn 8.3 của máy chạy CI.
+
 ## [1.1.25] - 2026-12-14
 Port chế độ dịch tài liệu dài bằng subagent từ Luka-Loop v1.1.85–v1.1.87 (có đổi mã `chunk_ops.py`, `extract_assets.py`, `pdf_fallback_tools.ps1`, `html_packager.ps1` và giữ nguyên bộ tách hình Egret cho PDF scan).
 
