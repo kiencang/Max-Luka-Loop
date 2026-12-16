@@ -24,18 +24,47 @@ import output_paths  # noqa: E402
 import packager as pkg  # noqa: E402
 import pdf_export as pdfx  # noqa: E402
 
+try:
+    import pymupdf
+except ImportError:  # pragma: no cover - PyMuPDF is in tools/src/requirements-build.txt
+    pymupdf = None
+
 _DRAFT_HTML = (
     "<!DOCTYPE html><html lang='vi'><head><meta charset='UTF-8'><title>T</title></head>"
     "<body><h1 id='top'>Tiêu đề</h1><p><a href='#top'>Lên đầu</a></p></body></html>"
 )
 
 
+_LAYOUT_HTML = (
+    "<!DOCTYPE html><html lang='vi'><head><meta charset='UTF-8'><title>T</title>"
+    "<style>@media print { .pdf-page { break-after: page; } }</style></head><body>"
+    "<section id='pdf-page-1' class='pdf-page'><p>Trang một</p></section>"
+    "<section id='pdf-page-2' class='pdf-page page-landscape'><p>Trang hai</p></section>"
+    "</body></html>"
+)
+
+
+def _write_pdf(path: Path, sizes_pt: list[tuple[float, float]]) -> None:
+    assert pymupdf is not None
+    doc = pymupdf.open()
+    for w, h in sizes_pt:
+        doc.new_page(width=w, height=h)
+    doc.save(path)
+    doc.close()
+
+
 class _FakeBrowser:
-    """Minimal stand-in for subprocess.Popen driven by a behaviour name."""
+    """Minimal stand-in for subprocess.Popen driven by a behaviour name.
+
+    `script` (one behaviour per launch, in order) overrides `behaviour`. Extra behaviours: "fit" writes a real PDF
+    with `fit_sizes` pages, "letter" writes pages at Chromium's default paper (the page-size CSS did not apply).
+    """
 
     calls: list[list[str]] = []
     envs: list[dict[str, str] | None] = []
     behaviour = "ok"
+    script: list[str] = []
+    fit_sizes: list[tuple[float, float]] = []
 
     def __init__(self, cmd: list[str], stdout=None, stderr=None, env=None) -> None:
         type(self).calls.append(list(cmd))
@@ -48,8 +77,17 @@ class _FakeBrowser:
             stderr.write(b"fake browser log line")
 
     def wait(self, timeout: float | None = None) -> int:
-        b = type(self).behaviour
-        if b == "ok":
+        cls = type(self)
+        b = cls.script[len(cls.calls) - 1] if len(cls.calls) <= len(cls.script) else cls.behaviour
+        if b == "fit":
+            _write_pdf(self._pdf, cls.fit_sizes)
+            self.returncode = 0
+        elif b == "letter":
+            _write_pdf(self._pdf, [(612.0, 792.0)] * 3)
+        elif b == "a4":
+            _write_pdf(self._pdf, [(595.28, 841.89)] * 2)
+            self.returncode = 0
+        elif b == "ok":
             self._pdf.write_bytes(b"%PDF-1.4\n%fake\n")
             self.returncode = 0
         elif b == "empty":
@@ -80,6 +118,8 @@ class TestPdfExportResilience(unittest.TestCase):
         os.chdir(self.tmp)
         _FakeBrowser.calls = []
         _FakeBrowser.envs = []
+        _FakeBrowser.script = []
+        _FakeBrowser.fit_sizes = []
         fake_exe = self.tmp / "fake_browser.exe"
         fake_exe.write_bytes(b"")
         self._patches = [
@@ -109,15 +149,88 @@ class TestPdfExportResilience(unittest.TestCase):
             )
         return html, pdf, buf.getvalue()
 
-    def test_success_uses_7s_virtual_time_budget(self) -> None:
+    def test_success_uses_30s_virtual_time_budget(self) -> None:
         _FakeBrowser.behaviour = "ok"
         html, pdf, log = self._package()
         self.assertEqual(pdf, self.out / "doc_vi.pdf")
         self.assertTrue(pdf.is_file())
         self.assertIn("Exported PDF ->", log)
         self.assertFalse(self.work.exists())
-        self.assertEqual(pdfx.HEADLESS_VIRTUAL_TIME_BUDGET_MS, 7000)
-        self.assertIn("--virtual-time-budget=7000", _FakeBrowser.calls[0])
+        self.assertEqual(pdfx.HEADLESS_VIRTUAL_TIME_BUDGET_MS, 30000)
+        self.assertIn("--virtual-time-budget=30000", _FakeBrowser.calls[0])
+
+    def test_html_without_layout_pages_keeps_the_standard_print(self) -> None:
+        _FakeBrowser.behaviour = "ok"
+        _html, _pdf, log = self._package()
+        self.assertEqual(len(_FakeBrowser.calls), 1)
+        cmd = _FakeBrowser.calls[0]
+        self.assertEqual(cmd[-1], (self.out / "doc_vi.html").resolve().as_uri())
+        self.assertFalse(any(a.startswith("--window-size=") for a in cmd))
+        self.assertNotIn("PDF pages sized", log)
+
+    def _package_layout(self) -> tuple[Path, Path | None, str]:
+        self.draft.write_text(_LAYOUT_HTML, encoding="utf-8")
+        return self._package()
+
+    @unittest.skipIf(pymupdf is None, "PyMuPDF not installed")
+    def test_layout_html_prints_a_page_sized_temporary_copy(self) -> None:
+        _FakeBrowser.script = ["fit"]
+        _FakeBrowser.fit_sizes = [(585.0, 603.0), (975.0, 678.0)]
+        html, pdf, log = self._package_layout()
+        self.assertIsNotNone(pdf)
+        self.assertEqual(len(_FakeBrowser.calls), 1, "no A4 retry when the page sizes applied")
+        cmd = _FakeBrowser.calls[0]
+        self.assertTrue(cmd[-1].endswith("/page_fit.html"), cmd[-1])
+        self.assertNotEqual(cmd[-1], html.resolve().as_uri())
+        self.assertIn(f"--window-size={pdfx.FIT_WINDOW_SIZE}", cmd)
+        self.assertIn("PDF pages sized to the HTML pages: 2 page(s)", log)
+        self.assertLess(log.index("PDF pages sized"), log.index("Exported PDF ->"))
+        delivered = html.read_text(encoding="utf-8")
+        self.assertNotIn("luka-fit", delivered, "the delivered HTML is never changed")
+        self.assertIn("@media print", delivered)
+
+    @unittest.skipIf(pymupdf is None, "PyMuPDF not installed")
+    def test_page_count_mismatch_keeps_the_page_sized_pdf(self) -> None:
+        _FakeBrowser.script = ["fit"]
+        _FakeBrowser.fit_sizes = [(585.0, 603.0), (585.0, 603.0), (975.0, 678.0)]
+        _html, pdf, log = self._package_layout()
+        self.assertIsNotNone(pdf)
+        self.assertEqual(len(_FakeBrowser.calls), 1)
+        self.assertIn("PDF pages sized to the HTML pages: 3 PDF page(s) for 2 HTML page(s)", log)
+
+    @unittest.skipIf(pymupdf is None, "PyMuPDF not installed")
+    def test_page_sizes_not_applied_falls_back_to_a4_print_of_the_original(self) -> None:
+        _FakeBrowser.script = ["letter", "ok"]
+        html, pdf, log = self._package_layout()
+        self.assertIsNotNone(pdf)
+        self.assertEqual(len(_FakeBrowser.calls), 2)
+        self.assertEqual(_FakeBrowser.calls[1][-1], html.resolve().as_uri())
+        self.assertFalse(any(a.startswith("--window-size=") for a in _FakeBrowser.calls[1]))
+        self.assertIn("WARNING: page-sized PDF layout did not apply; exporting a standard A4 PDF instead", log)
+        self.assertNotIn("PDF pages sized", log)
+
+    @unittest.skipIf(pymupdf is None, "PyMuPDF not installed")
+    def test_default_a4_paper_also_counts_as_not_applied(self) -> None:
+        _FakeBrowser.script = ["a4", "ok"]
+        _html, pdf, log = self._package_layout()
+        self.assertIsNotNone(pdf)
+        self.assertEqual(len(_FakeBrowser.calls), 2)
+        self.assertIn("exporting a standard A4 PDF instead", log)
+
+    def test_failed_page_sized_print_falls_back_to_a4(self) -> None:
+        _FakeBrowser.script = ["empty", "ok"]
+        _html, pdf, log = self._package_layout()
+        self.assertEqual(pdf, self.out / "doc_vi.pdf")
+        self.assertEqual(len(_FakeBrowser.calls), 2)
+        self.assertIn("WARNING: page-sized PDF export failed (Headless browser failed to export PDF", log)
+        self.assertIn("exporting a standard A4 PDF instead", log)
+        self.assertIn("Exported PDF ->", log)
+
+    def test_page_sized_timeout_is_not_retried(self) -> None:
+        _FakeBrowser.behaviour = "hang"
+        html, pdf, log = self._package_layout()
+        self._assert_degraded_to_html_only(html, pdf, log)
+        self.assertEqual(len(_FakeBrowser.calls), 1)
 
     def test_browser_env_drops_compat_layer_only(self) -> None:
         # With __COMPAT_LAYER set, Edge relaunches itself and exits before writing the PDF.

@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import html
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -47,7 +51,124 @@ def _browser_env() -> dict[str, str]:
 
 
 # Virtual-time budget (ms) for headless print: network fetches do not consume it, but MathJax typesetting does.
-HEADLESS_VIRTUAL_TIME_BUDGET_MS = 7000
+# Once the page is idle the virtual clock jumps to the end of the budget, so a fast page does not wait it out.
+HEADLESS_VIRTUAL_TIME_BUDGET_MS = 30000
+
+# Page-sized PDF for layout HTML: every <section class="pdf-page"> becomes one PDF page of exactly its on-screen
+# size (screen look, no A4). The browser prints a temporary copy that measures each page after load, web fonts and
+# MathJax, then writes one named @page per section; the delivered HTML is never changed.
+FIT_WINDOW_SIZE = "1600,1200"  # wider than any layout page (.page-landscape is 1300px)
+FIT_PAGE_SLACK_PX = 4  # sub-pixel rounding headroom: an unbreakable block that fits on screen must fit the page
+_LAYOUT_PAGE_RX = re.compile(r"""(?is)<section\b[^>]*\bclass\s*=\s*["'][^"']*\bpdf-page\b""")
+_STYLE_BLOCK_RX = re.compile(r"(?is)(<style\b[^>]*>)(.*?)(</style\s*>)")
+_MEDIA_PRELUDE_RX = re.compile(r"(?i)@media\b([^{;]*)\{")
+_CSP_META_RX = re.compile(r"""(?is)<meta\b[^>]*\bhttp-equiv\s*=\s*["']?Content-Security-Policy["']?[^>]*>""")
+_CSP_SCRIPT_SRC_RX = re.compile(r"(?i)(script-src\s+)([^;\"]*)")
+_BASE_TAG_RX = re.compile(r"(?i)<base\b")
+_HEAD_OPEN_RX = re.compile(r"(?i)<head\b[^>]*>")
+_FIT_STYLE = (
+    "html, body { margin: 0 !important; padding: 0 !important; }\n"
+    ".pdf-page { margin: 0 !important; border: none; border-radius: 0 !important; box-shadow: none !important; }\n"
+    "* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }\n"
+)
+_FIT_SCRIPT = (
+    "(function () {\n"
+    "  function fit() {\n"
+    "    var css = \"\";\n"
+    "    document.querySelectorAll(\"section.pdf-page\").forEach(function (s, i) {\n"
+    "      var r = s.getBoundingClientRect(), name = \"luka-fit-\" + (i + 1);\n"
+    "      css += \"@page \" + name + \" { size: \" + Math.ceil(r.width) + \"px \" + "
+    f"(Math.ceil(r.height) + {FIT_PAGE_SLACK_PX}) + \"px; margin: 0; }}\\n\";\n"
+    "      s.style.setProperty(\"page\", name);\n"
+    "      s.style.setProperty(\"break-after\", \"page\");\n"
+    "    });\n"
+    "    var st = document.getElementById(\"luka-fit-pages\") || document.createElement(\"style\");\n"
+    "    st.id = \"luka-fit-pages\";\n"
+    "    st.textContent = css;\n"
+    "    document.head.appendChild(st);\n"
+    "  }\n"
+    "  function fonts() { return document.fonts ? document.fonts.ready : null; }\n"
+    "  function refit() { return Promise.resolve(fonts()).then(fit, fit); }\n"
+    "  function later(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }\n"
+    "  window.addEventListener(\"load\", function () {\n"
+    "    var mj = window.MathJax && window.MathJax.startup && window.MathJax.startup.promise;\n"
+    "    Promise.resolve(mj).then(refit, refit)\n"
+    "      .then(function () { return later(1000); }).then(refit)\n"
+    "      .then(function () { return later(3000); }).then(refit);\n"
+    "  });\n"
+    "})();\n"
+)
+# Chromium prints pages with no usable @page size at its default paper: US Letter, or A4 on some locales (pt).
+_DEFAULT_PAPERS_PT = ((612.0, 792.0), (595.28, 841.89))
+
+
+def count_layout_pages(html_text: str) -> int:
+    """Number of layout page frames (<section class="pdf-page">) in the HTML."""
+    return len(_LAYOUT_PAGE_RX.findall(html_text))
+
+
+def _desktop_screen_media(m: re.Match[str]) -> str:
+    """Evaluate one @media prelude as a wide desktop screen, identically in the measuring window and in print.
+
+    Print media queries see the browser's default paper (~739px wide), not the named page sizes, so a phone rule
+    such as `@media screen and (max-width: 760px)` would fire while printing but not while measuring.
+    """
+    q = m.group(1).lower()
+    if ("print" in q and "screen" not in q) or "max-width" in q or "max-device-width" in q:
+        return "@media not all {"
+    return "@media all {"
+
+
+def _allow_fit_script(csp_meta: str) -> str:
+    """Add the hash of the measuring script to script-src (dropping 'none'); every other directive is kept."""
+    digest = base64.b64encode(hashlib.sha256(_FIT_SCRIPT.encode("utf-8")).digest()).decode("ascii")
+    token = f"'sha256-{digest}'"
+
+    def repl(m: re.Match[str]) -> str:
+        tokens = [t for t in m.group(2).split() if t.lower() != "'none'"]
+        return m.group(1) + " ".join([*tokens, token]) + " "
+
+    return _CSP_SCRIPT_SRC_RX.sub(repl, csp_meta, count=1)
+
+
+def build_page_fit_html(html_text: str, base_dir: Path | None = None) -> str:
+    """Temporary print copy of layout HTML: screen styles for print plus the page-measuring script.
+
+    The copy lives in a temporary folder; without a CSP (packaged HTML embeds every image), a <base> pointing at
+    `base_dir` keeps relative image and stylesheet links working.
+    """
+
+    def restyle(m: re.Match[str]) -> str:
+        return m.group(1) + _MEDIA_PRELUDE_RX.sub(_desktop_screen_media, m.group(2)) + m.group(3)
+
+    out = _STYLE_BLOCK_RX.sub(restyle, html_text)
+    out, csp_count = _CSP_META_RX.subn(lambda m: _allow_fit_script(m.group(0)), out)
+    if base_dir is not None and csp_count == 0 and not _BASE_TAG_RX.search(out):
+        base_tag = f'<base href="{html.escape(base_dir.as_uri().rstrip("/") + "/", quote=True)}">'
+        out, n = _HEAD_OPEN_RX.subn(lambda m: f"{m.group(0)}\n{base_tag}", out, count=1)
+        if n == 0:
+            out = base_tag + "\n" + out
+    inject = f'<style id="luka-fit-pdf">\n{_FIT_STYLE}</style>\n<script>{_FIT_SCRIPT}</script>\n'
+    idx = out.lower().rfind("</body>")
+    return out[:idx] + inject + out[idx:] if idx >= 0 else out + inject
+
+
+def _page_fit_result(pdf_path: Path, expected_pages: int) -> tuple[str, int]:
+    """('ok' | 'mismatch' | 'not-applied' | 'unknown', page count) of a page-sized export."""
+    try:
+        import pymupdf
+    except ImportError:
+        return "unknown", 0
+    try:
+        with pymupdf.open(pdf_path) as doc:
+            sizes = [(page.rect.width, page.rect.height) for page in doc]
+    except Exception:  # noqa: BLE001 - an unreadable PDF is reported by the caller as "cannot verify"
+        return "unknown", 0
+    if not sizes:
+        return "unknown", 0
+    if all(any(abs(w - pw) < 0.5 and abs(h - ph) < 0.5 for pw, ph in _DEFAULT_PAPERS_PT) for w, h in sizes):
+        return "not-applied", len(sizes)
+    return ("ok" if len(sizes) == expected_pages else "mismatch"), len(sizes)
 
 
 def _discard_partial_pdf(pdf_path: Path) -> None:
@@ -82,6 +203,76 @@ def find_headless_browser() -> str | None:
         if os.path.isfile(candidate):
             return candidate
     return None
+
+
+def _print_with_browser(
+    browser: str,
+    uri: str,
+    dest_pdf: Path,
+    tmp_profile: Path,
+    timeout_seconds: int,
+    *,
+    page_fit: bool = False,
+) -> None:
+    """Run one hardened headless print of `uri` into `dest_pdf`; raise TimeoutError/RuntimeError on failure."""
+    err_log = tmp_profile / "edge_err.log"
+    out_log = tmp_profile / "edge_out.log"
+    cmd = [
+        browser,
+        "--headless",
+        "--disable-gpu",
+        "--no-pdf-header-footer",
+        "--log-level=3",
+        "--disable-extensions",
+        "--disable-sync",
+        "--no-first-run",
+        "--disable-default-apps",
+        "--disable-background-networking",
+        "--disable-component-update",
+        "--disable-translate",
+        f"--host-resolver-rules={_HEADLESS_ALLOWED_HOSTS_RULE}",
+        "--run-all-compositor-stages-before-draw",
+        f"--virtual-time-budget={HEADLESS_VIRTUAL_TIME_BUDGET_MS}",
+        *([f"--window-size={FIT_WINDOW_SIZE}"] if page_fit else []),
+        f"--user-data-dir={tmp_profile}",
+        f"--print-to-pdf={dest_pdf}",
+        uri,
+    ]
+    with open(out_log, "wb") as fout, open(err_log, "wb") as ferr:
+        proc = subprocess.Popen(cmd, stdout=fout, stderr=ferr, env=_browser_env())
+        try:
+            proc.wait(timeout=timeout_seconds)
+        except subprocess.TimeoutExpired as exc:
+            if sys.platform == "win32":
+                subprocess.run(
+                    ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    check=False,
+                )
+            try:
+                proc.kill()
+                proc.wait(timeout=5)
+            except OSError:
+                pass
+            _discard_partial_pdf(dest_pdf)
+            raise TimeoutError(
+                f"Headless browser timed out after {timeout_seconds} s while exporting PDF: {dest_pdf}"
+            ) from exc
+
+    if not dest_pdf.is_file() or dest_pdf.stat().st_size == 0:
+        err_detail = ""
+        for lf in (err_log, out_log):
+            if lf.is_file():
+                raw_log = lf.read_text(encoding="utf-8", errors="replace").strip()
+                if raw_log:
+                    err_detail = ("..." + raw_log[-600:]) if len(raw_log) > 600 else raw_log
+                    break
+        msg = f"Headless browser failed to export PDF (exit={proc.returncode}): {dest_pdf}"
+        if err_detail:
+            msg += f" | Browser log: {err_detail}"
+        _discard_partial_pdf(dest_pdf)
+        raise RuntimeError(msg)
 
 
 def html_to_pdf(
@@ -147,62 +338,29 @@ def html_to_pdf(
     tmp_profile = Path(tempfile.gettempdir()) / f"edge_pdf_{uuid.uuid4().hex}"
     tmp_profile.mkdir(parents=True, exist_ok=True)
     try:
-        uri = abs_html.as_uri()
-        err_log = tmp_profile / "edge_err.log"
-        out_log = tmp_profile / "edge_out.log"
-        cmd = [
-            browser,
-            "--headless",
-            "--disable-gpu",
-            "--no-pdf-header-footer",
-            "--log-level=3",
-            "--disable-extensions",
-            "--disable-sync",
-            "--no-first-run",
-            "--disable-default-apps",
-            "--disable-background-networking",
-            "--disable-component-update",
-            "--disable-translate",
-            f"--host-resolver-rules={_HEADLESS_ALLOWED_HOSTS_RULE}",
-            "--run-all-compositor-stages-before-draw",
-            f"--virtual-time-budget={HEADLESS_VIRTUAL_TIME_BUDGET_MS}",
-            f"--user-data-dir={tmp_profile}",
-            f"--print-to-pdf={dest_pdf}",
-            uri,
-        ]
-        with open(out_log, "wb") as fout, open(err_log, "wb") as ferr:
-            proc = subprocess.Popen(cmd, stdout=fout, stderr=ferr, env=_browser_env())
+        html_text = abs_html.read_text(encoding="utf-8-sig")
+        layout_pages = count_layout_pages(html_text)
+        if layout_pages:
+            fit_html = tmp_profile / "page_fit.html"
+            fit_html.write_text(build_page_fit_html(html_text, abs_html.parent), encoding="utf-8", newline="\n")
             try:
-                proc.wait(timeout=timeout_seconds)
-            except subprocess.TimeoutExpired:
-                if sys.platform == "win32":
-                    subprocess.run(
-                        ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL,
-                        check=False,
-                    )
-                try:
-                    proc.kill()
-                    proc.wait(timeout=5)
-                except OSError:
-                    pass
-                _discard_partial_pdf(dest_pdf)
-                raise TimeoutError(f"Headless browser timed out after {timeout_seconds} s while exporting PDF: {dest_pdf}")
-
-        if not dest_pdf.is_file() or dest_pdf.stat().st_size == 0:
-            err_detail = ""
-            for lf in (err_log, out_log):
-                if lf.is_file():
-                    raw_log = lf.read_text(encoding="utf-8", errors="replace").strip()
-                    if raw_log:
-                        err_detail = ("..." + raw_log[-600:]) if len(raw_log) > 600 else raw_log
-                        break
-            msg = f"Headless browser failed to export PDF (exit={proc.returncode}): {dest_pdf}"
-            if err_detail:
-                msg += f" | Browser log: {err_detail}"
-            _discard_partial_pdf(dest_pdf)
-            raise RuntimeError(msg)
+                _print_with_browser(browser, fit_html.as_uri(), dest_pdf, tmp_profile, timeout_seconds, page_fit=True)
+                status, pages = _page_fit_result(dest_pdf, layout_pages)
+            except RuntimeError as exc:  # a timeout is not retried: the A4 print would most likely hang as well
+                print(f"WARNING: page-sized PDF export failed ({' '.join(str(exc).split())[:300]})")
+                status, pages = "not-applied", 0
+            if status == "not-applied":
+                print("WARNING: page-sized PDF layout did not apply; exporting a standard A4 PDF instead")
+                _print_with_browser(browser, abs_html.as_uri(), dest_pdf, tmp_profile, timeout_seconds)
+            elif status == "ok":
+                print(f"PDF pages sized to the HTML pages: {pages} page(s)")
+            elif status == "mismatch":
+                print(
+                    f"PDF pages sized to the HTML pages: {pages} PDF page(s) for {layout_pages} HTML page(s) "
+                    "(a page that did not fit continues on the next PDF page)"
+                )
+        else:
+            _print_with_browser(browser, abs_html.as_uri(), dest_pdf, tmp_profile, timeout_seconds)
 
         pdf_sz = dest_pdf.stat().st_size
         print(f"Exported PDF -> {dest_pdf} ({pdf_sz:,} bytes)")
