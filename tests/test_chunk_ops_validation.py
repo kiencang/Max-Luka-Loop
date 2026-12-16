@@ -344,7 +344,8 @@ class TestChunkHtmlIntegrity(unittest.TestCase):
             )
             with contextlib.redirect_stdout(io.StringIO()):
                 draft = chunk_ops.assemble_html_from_chunks(head, plan_path, "work/out/custom.html", repo_root=root)
-            self.assertEqual(draft, (root / "work" / "out" / "custom.html").resolve())
+            # samefile, not ==: TEMP may be an 8.3 short path on CI while resolve() expands it.
+            self.assertTrue(os.path.samefile(draft, root / "work" / "out" / "custom.html"))
             text = draft.read_text(encoding="utf-8")
             self.assertIn("<svg><style>rect{fill:red}</style></svg>", text.split("<body>", 1)[1])
             self.assertTrue(text.rstrip().endswith("</html>"))

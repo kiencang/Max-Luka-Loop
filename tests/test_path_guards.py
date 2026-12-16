@@ -91,8 +91,11 @@ class TestFrozenExeLayout(unittest.TestCase):
     def test_repo_and_tools_dirs_from_frozen_executable(self) -> None:
         fake_exe = Path(tempfile.gettempdir()) / "Max" / "tools" / "extract_assets" / "extract_assets.exe"
         with mock.patch.object(pg.sys, "frozen", True, create=True), mock.patch.object(pg.sys, "executable", str(fake_exe)):
-            self.assertTrue(_same(pg.get_repo_root(), fake_exe.parent.parent.parent))
-            self.assertTrue(_same(pg.get_tools_dir(), fake_exe.parent.parent))
+            # The code resolves sys.executable; resolve the expectation too, so an 8.3 short TEMP
+            # (e.g. C:\Users\RUNNER~1 on GitHub's Windows runners) compares equal.
+            exe = fake_exe.resolve()
+            self.assertTrue(_same(pg.get_repo_root(), exe.parent.parent.parent))
+            self.assertTrue(_same(pg.get_tools_dir(), exe.parent.parent))
 
     def test_script_layout_when_not_frozen(self) -> None:
         self.assertTrue(_same(pg.get_repo_root(), REPO_ROOT))
