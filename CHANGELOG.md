@@ -2,6 +2,13 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
+## [1.1.27] - 2026-12-17
+Port từ Luka-Loop v1.1.89 (đổi mã `tools/src/pdf_export.py`, giữ nguyên bộ tách hình Egret).
+
+### Changed
+- **PDF theo đúng khổ từng trang HTML ở chế độ giữ thiết kế (`tools/src/pdf_export.py`):** khi đóng gói bằng `-PreserveLayout -AlsoPdf` (và `-Action HtmlToPdf` với HTML có `<section class="pdf-page">`), mỗi trang HTML nay thành đúng một trang PDF có cùng chiều rộng và chiều cao như khi xem trên màn hình, thay vì dàn lại vào khổ A4: trang thưa không còn bị kéo ra cả tờ, trang dài không còn bị cắt sang tờ sau, và trang xoay ngang `.page-landscape` giữ bề rộng `1300px` ngay trong cùng tệp PDF. Màu nền, khung hộp, bảng và công thức MathJax in giống hệt bản HTML. Công cụ in một bản sao tạm (đo từng trang sau khi ảnh, font và MathJax đã sẵn sàng); tệp HTML giao cho người dùng không bị sửa và vẫn giữ khối `@media print` A4 cho ai muốn tự in ra giấy bằng Ctrl+P. Nếu khổ trang không áp được hoặc lần in này lỗi, công cụ tự in lại theo A4 như trước và ghi một dòng `WARNING`. Chế độ đọc một cột (`pdf-to-html-vi`) vẫn in A4. Thử trên 16 bản dịch thật (tới 50 trang, có trang ngang và MathJax): mọi tài liệu đều ra đúng một trang PDF cho mỗi trang HTML.
+- **Nâng thời gian ảo (virtual time) khi xuất PDF từ 7 giây lên 30 giây:** trang có nhiều công thức MathJax có đủ thời gian dựng xong trước khi in; trang nhẹ vẫn xong sớm như cũ vì đồng hồ ảo tự nhảy tới cuối khi trang đã rảnh (đo thực tế 2–6 giây mỗi tài liệu).
+
 ## [1.1.26] - 2026-12-16
 Port từ Luka-Loop v1.1.88 (chỉ tài liệu skill, không đổi mã sản phẩm), kèm thêm test.
 
