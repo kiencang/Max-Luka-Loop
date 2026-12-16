@@ -44,6 +44,11 @@ _LAYOUT_HTML = (
 )
 
 
+def _uri(path: Path) -> str:
+    """URI the exporter opens: os.path.abspath keeps 8.3 short TEMP names (RUNNER~1 on CI), unlike resolve()."""
+    return Path(os.path.abspath(path)).as_uri()
+
+
 def _write_pdf(path: Path, sizes_pt: list[tuple[float, float]]) -> None:
     assert pymupdf is not None
     doc = pymupdf.open()
@@ -164,7 +169,7 @@ class TestPdfExportResilience(unittest.TestCase):
         _html, _pdf, log = self._package()
         self.assertEqual(len(_FakeBrowser.calls), 1)
         cmd = _FakeBrowser.calls[0]
-        self.assertEqual(cmd[-1], (self.out / "doc_vi.html").resolve().as_uri())
+        self.assertEqual(cmd[-1], _uri(self.out / "doc_vi.html"))
         self.assertFalse(any(a.startswith("--window-size=") for a in cmd))
         self.assertNotIn("PDF pages sized", log)
 
@@ -181,7 +186,7 @@ class TestPdfExportResilience(unittest.TestCase):
         self.assertEqual(len(_FakeBrowser.calls), 1, "no A4 retry when the page sizes applied")
         cmd = _FakeBrowser.calls[0]
         self.assertTrue(cmd[-1].endswith("/page_fit.html"), cmd[-1])
-        self.assertNotEqual(cmd[-1], html.resolve().as_uri())
+        self.assertNotEqual(cmd[-1], _uri(html))
         self.assertIn(f"--window-size={pdfx.FIT_WINDOW_SIZE}", cmd)
         self.assertIn("PDF pages sized to the HTML pages: 2 page(s)", log)
         self.assertLess(log.index("PDF pages sized"), log.index("Exported PDF ->"))
@@ -204,7 +209,7 @@ class TestPdfExportResilience(unittest.TestCase):
         html, pdf, log = self._package_layout()
         self.assertIsNotNone(pdf)
         self.assertEqual(len(_FakeBrowser.calls), 2)
-        self.assertEqual(_FakeBrowser.calls[1][-1], html.resolve().as_uri())
+        self.assertEqual(_FakeBrowser.calls[1][-1], _uri(html))
         self.assertFalse(any(a.startswith("--window-size=") for a in _FakeBrowser.calls[1]))
         self.assertIn("WARNING: page-sized PDF layout did not apply; exporting a standard A4 PDF instead", log)
         self.assertNotIn("PDF pages sized", log)
