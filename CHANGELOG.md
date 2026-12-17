@@ -2,6 +2,12 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
+## [1.1.28] - 2026-12-17
+Port từ Luka-Loop v1.1.90 (chỉ tài liệu skill, không đổi mã sản phẩm).
+
+### Changed
+- **Vẽ sơ đồ Nhóm A bằng một SVG nội tuyến (`.agents/skills/pdf-to-html-vi-layout/si_layout.md`):** cho phép dựng lại sơ đồ Nhóm A (lưu đồ, cây quyết định, sơ đồ tổ chức, chu trình, làn xử lý, sơ đồ kiến trúc…) bằng **một** `<svg>` nội tuyến thay cho ô CSS Grid kèm lớp SVG phủ, nhất là khi sơ đồ có đường gấp khúc, vòng lặp, rẽ nhánh hay hợp nhánh. `viewBox` rộng xấp xỉ bề rộng thật của khung chứa (khoảng `680` khi chiếm cả bề ngang trang, `880` với `.page-wide`, `330` trong một cột của bố cục 2 cột) để 1 đơn vị ≈ 1px; chữ từ `13` đơn vị trở lên, tự ngắt dòng và nới ô cho vừa; mọi quy tắc về đường nối và nhãn vẫn áp dụng. Chỉ dành cho sơ đồ Nhóm A: biểu đồ dữ liệu, hình kỹ thuật và ảnh chụp (Nhóm B) vẫn giữ `<img>`, không vẽ lại.
+
 ## [1.1.27] - 2026-12-17
 Port từ Luka-Loop v1.1.89 (đổi mã `tools/src/pdf_export.py`, giữ nguyên bộ tách hình Egret).
 
