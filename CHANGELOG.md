@@ -11,6 +11,7 @@ Port từ Luka-Loop v1.1.91 (chỉ tài liệu skill, không đổi mã sản ph
   - **Khúc sau tự nhìn lùi:** khúc sau đọc khối trang cuối trong bản dịch của khúc trước; nếu khối đó kết thúc bằng `<!-- cont -->` thì tự dịch nốt câu. Bỏ "mảnh câu nối" gửi qua báo cáo, nên Agent chính không còn chuyển nội dung giữa các khúc.
   - **Làm tiếp khi bị gián đoạn và sửa lỗi đúng chỗ:** còn `plan.json` thì không chạy lại Bước 1 hay `PlanChunks`, chỉ giao lại khúc mà `CheckChunks` báo thiếu (hoặc chia đôi một khúc lỗi). Lỗi Auto-QA ở chế độ khúc sửa trong `chunk_XX_sections.html` hoặc `theme_head.html`, không sửa `work\draft.html` vì tệp này được lắp ghép lại mỗi lần chạy.
   - `claude-code.md`: lời giao việc của `Agent` là đúng brief mẫu; mục 5 ghi rõ chỉ dành cho Agent chính.
+- **Subagent Layout xem đủ ảnh trang của khúc và ghi từng cụm (`.agents/skills/pdf-to-html-vi-layout/si_long_doc.md`):** bước 3–4 của brief mẫu Subagent Layout nay ghi rõ khoảng trang là `start_page`–`end_page` của manifest khúc, phải mở ảnh của từng trang trong cụm (kể cả trang trông giống trang trước), không mở ảnh trang ngoài khúc, và mỗi lần ghi đúng một cụm 3–4 trang. Các lần dịch thử 50 trang bằng Sonnet 5.5 trên cả Luka-Loop và Max cho thấy subagent Layout bỏ xem nhiều trang chữ giống nhau và gộp cả khúc vào một lần ghi.
 ### Added
 - **Tệp PDF thử cho luồng tài liệu dài (`dev/samples/long-doc-flow-test.pdf`):** báo cáo hư cấu 50 trang lấy từ skill-luka-loop (với khúc `<= 25` trang của Max, tệp chia 2 khúc 1–25 và 26–50).
 
