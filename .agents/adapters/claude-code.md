@@ -37,9 +37,12 @@ Người dùng đưa tệp PDF theo một trong hai cách; cả hai đều dùng
 
 ## 5. Tài liệu dài: điều phối subagent (`si_long_doc.md`)
 
+> Mục này chỉ dành cho **Agent chính** (điều phối). Subagent đọc tệp này theo brief thì bỏ qua mục 5 và làm đúng theo brief.
+
 - **Không hỏi lại người dùng:** Yêu cầu dịch tài liệu `> 35` trang của người dùng đã bao gồm việc dùng subagent theo `si_long_doc.md`. Cứ tạo subagent theo đúng quy trình, không xin phép giữa chừng.
 - **Kiểu subagent:** Gọi `Agent` với kiểu mặc định `general-purpose` (hoặc bỏ trống `subagent_type`). **Không** dùng kiểu `fork`: subagent `fork` thừa hưởng toàn bộ cuộc trò chuyện của Agent chính, mất hẳn ngữ cảnh sạch mà `si_long_doc.md` cần. **Không** truyền `isolation: "worktree"`, và **không** hạ `model` xuống bản nhỏ hơn phiên chính (để trống `model` để thừa hưởng model hiện tại).
 - **Mỗi khúc một lần gọi `Agent` mới:** Không giao khúc sau cho subagent đã xong bằng cách gửi tiếp tin nhắn (`SendMessage`).
+- **Lời giao việc (`prompt` của `Agent`):** đúng nguyên văn khối *Brief mẫu* trong `si_long_doc.md`, chỉ thay các chỗ `<...>`; `<ADAPTER_FILE>` là `.agents\adapters\claude-code.md`. Không tóm tắt hay viết lại brief.
 - **Chờ kết quả thật, không đoán:**
-  - *Pha Dịch (tuần tự):* chỉ gọi `Agent` cho khúc sau khi đã nhận báo cáo của khúc trước (kèm mảnh câu nối nếu có). Nếu subagent chạy nền, chờ thông báo hoàn tất của nó; không tự suy đoán kết quả và không mở tệp khúc để dò xem subagent xong chưa.
+  - *Pha Dịch (tuần tự):* chỉ gọi `Agent` cho khúc sau khi đã nhận báo cáo của khúc trước. Nếu subagent chạy nền, chờ thông báo hoàn tất của nó; không tự suy đoán kết quả và không mở tệp khúc để dò xem subagent xong chưa.
   - *Pha Layout (song song):* gọi `Agent` cho tối đa 3–4 khúc **trong cùng một lượt trả lời**. Nếu nhận được thông báo hoàn tất riêng của từng subagent, mở khúc kế tiếp ngay khi một subagent xong. Nếu các lời gọi trả kết quả cùng lúc (chạy chặn), chạy theo đợt 3–4 khúc là đủ.

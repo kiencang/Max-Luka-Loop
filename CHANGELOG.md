@@ -2,6 +2,18 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
+## [Unreleased]
+Port từ Luka-Loop v1.1.91 (chỉ tài liệu skill, không đổi mã sản phẩm). Giữ nguyên các điểm riêng của Max: ngưỡng `> 35` trang, khúc `<= 25` trang, và quy tắc cắt tay hình trên trang scan theo bộ tách hình Egret.
+
+### Changed
+- **Brief mẫu gửi nguyên văn cho subagent ở chế độ tài liệu dài (`.agents/skills/pdf-to-html-vi-layout/si_long_doc.md`, `SKILL.md`, `.agents/adapters/claude-code.md`, `.agents/adapters/opencode.md`):** theo hướng của skill-luka-loop 1.0.44. Subagent không đọc `si_long_doc.md`, nên tệp này nay có sẵn một khối *Brief mẫu* cho Subagent Dịch và một cho Subagent Layout; Agent chính gửi nguyên văn, chỉ điền `<WORKSPACE>`, `<RESOLVED_PDF>`, `<XX>`, `<PREV_MD>`, `<ADAPTER_FILE>`, thay vì tự tóm tắt quy tắc. Cả hai brief cấm mở tệp PDF gốc bằng công cụ đọc tệp: đường dẫn PDF chỉ là tham số `-PdfPath` của `RenderPages`, nên agent đọc được PDF trực tiếp (Antigravity, OpenCode) không nạp cả cuốn vào ngữ cảnh của từng subagent; `opencode.md` thêm ngoại lệ tương ứng.
+  - **Luôn nhìn tới 1 trang:** mọi khúc trừ khúc cuối luôn xem thêm trang `end_page + 1` (chỉ đọc, không dịch), thay vì tự đoán trang cuối khúc có dừng giữa câu hay không.
+  - **Khúc sau tự nhìn lùi:** khúc sau đọc khối trang cuối trong bản dịch của khúc trước; nếu khối đó kết thúc bằng `<!-- cont -->` thì tự dịch nốt câu. Bỏ "mảnh câu nối" gửi qua báo cáo, nên Agent chính không còn chuyển nội dung giữa các khúc.
+  - **Làm tiếp khi bị gián đoạn và sửa lỗi đúng chỗ:** còn `plan.json` thì không chạy lại Bước 1 hay `PlanChunks`, chỉ giao lại khúc mà `CheckChunks` báo thiếu (hoặc chia đôi một khúc lỗi). Lỗi Auto-QA ở chế độ khúc sửa trong `chunk_XX_sections.html` hoặc `theme_head.html`, không sửa `work\draft.html` vì tệp này được lắp ghép lại mỗi lần chạy.
+  - `claude-code.md`: lời giao việc của `Agent` là đúng brief mẫu; mục 5 ghi rõ chỉ dành cho Agent chính.
+### Added
+- **Tệp PDF thử cho luồng tài liệu dài (`dev/samples/long-doc-flow-test.pdf`):** báo cáo hư cấu 50 trang lấy từ skill-luka-loop (với khúc `<= 25` trang của Max, tệp chia 2 khúc 1–25 và 26–50).
+
 ## [1.1.28] - 2026-12-17
 Port từ Luka-Loop v1.1.90 (chỉ tài liệu skill, không đổi mã sản phẩm).
 
