@@ -2,8 +2,8 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
-## [Unreleased]
-Port từ Luka-Loop v1.1.91 (chỉ tài liệu skill, không đổi mã sản phẩm). Giữ nguyên các điểm riêng của Max: ngưỡng `> 35` trang, khúc `<= 25` trang, và quy tắc cắt tay hình trên trang scan theo bộ tách hình Egret.
+## [1.1.29] - 2026-12-18
+Port từ Luka-Loop v1.1.91 và v1.1.92 (chỉ tài liệu skill, không đổi mã sản phẩm). Giữ nguyên các điểm riêng của Max: ngưỡng `> 35` trang, khúc `<= 25` trang, và quy tắc cắt tay hình trên trang scan theo bộ tách hình Egret.
 
 ### Changed
 - **Brief mẫu gửi nguyên văn cho subagent ở chế độ tài liệu dài (`.agents/skills/pdf-to-html-vi-layout/si_long_doc.md`, `SKILL.md`, `.agents/adapters/claude-code.md`, `.agents/adapters/opencode.md`):** theo hướng của skill-luka-loop 1.0.44. Subagent không đọc `si_long_doc.md`, nên tệp này nay có sẵn một khối *Brief mẫu* cho Subagent Dịch và một cho Subagent Layout; Agent chính gửi nguyên văn, chỉ điền `<WORKSPACE>`, `<RESOLVED_PDF>`, `<XX>`, `<PREV_MD>`, `<ADAPTER_FILE>`, thay vì tự tóm tắt quy tắc. Cả hai brief cấm mở tệp PDF gốc bằng công cụ đọc tệp: đường dẫn PDF chỉ là tham số `-PdfPath` của `RenderPages`, nên agent đọc được PDF trực tiếp (Antigravity, OpenCode) không nạp cả cuốn vào ngữ cảnh của từng subagent; `opencode.md` thêm ngoại lệ tương ứng.
