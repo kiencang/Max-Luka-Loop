@@ -2,6 +2,12 @@
 
 Tất cả những thay đổi đáng chú ý của dự án **Max Luka Loop** sẽ được ghi lại trong file này.
 
+## [1.1.30] - 2026-12-20
+Port từ Luka-Loop v1.1.93 (chỉ tài liệu skill, không đổi mã sản phẩm).
+
+### Changed
+- **Giữ thống nhất tiêu đề lặp đầu/cuối trang (`[HEADER]`/`[FOOTER]`) qua `work\glossary.md` (`.agents/skills/pdf-to-html-vi-layout/si_translation.md`, `si_long_doc.md`):** bổ sung nhóm `(5)` vào mục *Bắt buộc ghi* (cùng ý thứ 4 trong *Quy tắc Vàng*) của bảng thuật ngữ lũy tiến cho `[HEADER]`/`[FOOTER]` lặp qua nhiều trang (tên sách/tạp chí, tên chương, kiểu ghi số trang; chỉ ghi phần lặp/mẫu chung, không ghi từng số trang; đổi header khi sang chương mới thì ghi nối thêm dòng mới) và nhắc rõ trong brief mẫu Subagent Dịch. Đồng bộ với `skill-luka-loop` 1.0.46, `cn-skill-luka-loop` 0.2.4 và `Luka-Loop` v1.1.93.
+
 ## [1.1.29] - 2026-12-18
 Port từ Luka-Loop v1.1.91 và v1.1.92 (chỉ tài liệu skill, không đổi mã sản phẩm). Giữ nguyên các điểm riêng của Max: ngưỡng `> 35` trang, khúc `<= 25` trang, và quy tắc cắt tay hình trên trang scan theo bộ tách hình Egret.
 
