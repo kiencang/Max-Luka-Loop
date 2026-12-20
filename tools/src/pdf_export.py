@@ -59,13 +59,15 @@ HEADLESS_VIRTUAL_TIME_BUDGET_MS = 30000
 # MathJax, then writes one named @page per section; the delivered HTML is never changed.
 FIT_WINDOW_SIZE = "1600,1200"  # wider than any layout page (.page-landscape is 1300px)
 FIT_PAGE_SLACK_PX = 4  # sub-pixel rounding headroom: an unbreakable block that fits on screen must fit the page
-_LAYOUT_PAGE_RX = re.compile(r"""(?is)<section\b[^>]*\bclass\s*=\s*["'][^"']*\bpdf-page\b""")
-_STYLE_BLOCK_RX = re.compile(r"(?is)(<style\b[^>]*>)(.*?)(</style\s*>)")
+_TAG_ATTRS = r"""(?:[^>"']++|"[^"]*"|'[^']*')*+"""
+_TAG_ATTRS_LAZY = r"""(?:[^>"']|"[^"]*"|'[^']*')*?"""
+_LAYOUT_PAGE_RX = re.compile(rf"""(?is)<section\b{_TAG_ATTRS_LAZY}\bclass\s*=\s*["'][^"']*\bpdf-page\b""")
+_STYLE_BLOCK_RX = re.compile(rf"(?is)(<style\b{_TAG_ATTRS}>)(.*?)(</style\s*>)")
 _MEDIA_PRELUDE_RX = re.compile(r"(?i)@media\b([^{;]*)\{")
-_CSP_META_RX = re.compile(r"""(?is)<meta\b[^>]*\bhttp-equiv\s*=\s*["']?Content-Security-Policy["']?[^>]*>""")
+_CSP_META_RX = re.compile(rf"""(?is)<meta\b{_TAG_ATTRS_LAZY}\bhttp-equiv\s*=\s*["']?Content-Security-Policy["']?{_TAG_ATTRS}>""")
 _CSP_SCRIPT_SRC_RX = re.compile(r"(?i)(script-src\s+)([^;\"]*)")
 _BASE_TAG_RX = re.compile(r"(?i)<base\b")
-_HEAD_OPEN_RX = re.compile(r"(?i)<head\b[^>]*>")
+_HEAD_OPEN_RX = re.compile(rf"(?i)<head\b{_TAG_ATTRS}>")
 _FIT_STYLE = (
     "html, body { margin: 0 !important; padding: 0 !important; }\n"
     ".pdf-page { margin: 0 !important; border: none; border-radius: 0 !important; box-shadow: none !important; }\n"
@@ -292,6 +294,8 @@ def html_to_pdf(
     assert_local_no_unc_path(clean_dir, "-CleanDir")
 
     raw_html = str(html_path or "").strip()
+    if raw_html and is_reparse_point(raw_html):
+        raise ValueError(f"Refusing -HtmlPath that is a symlink/junction (ReparsePoint): {html_path}")
     if not raw_html or not os.path.isfile(raw_html):
         raise FileNotFoundError(f"HTML file not found: {html_path}")
     abs_html = Path(os.path.abspath(raw_html))

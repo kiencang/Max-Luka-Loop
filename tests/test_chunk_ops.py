@@ -9,6 +9,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import zlib
 from pathlib import Path
@@ -357,6 +358,22 @@ class TestChunkPowerShellWrappersE2E(unittest.TestCase):
             html_out = out_file.read_text(encoding="utf-8")
             self.assertIn("data:image/", html_out)
             self.assertIn("#pdf-page-12 .tag", html_out.split("</head>", 1)[0])
+
+    def test_md_table_sep_regex_matches_valid_rows_and_stays_linear(self) -> None:
+        for row in (
+            "| --- | --- |",
+            "--- | ---",
+            "  | :--- | :---: | ---: |  ",
+            "\t|---|---|---|\t",
+            "Header\n--- | :--- | ---:\nVal | Val | Val",
+        ):
+            self.assertIsNotNone(chunk_ops._MD_TABLE_SEP_RX.search(row), row)
+        self.assertIsNone(chunk_ops._MD_TABLE_SEP_RX.search("Not a table separator"))
+
+        t0 = time.perf_counter()
+        self.assertIsNone(chunk_ops._MD_TABLE_SEP_RX.search(" " * 20_000 + "X"))
+        self.assertIsNone(chunk_ops._MD_TABLE_SEP_RX.search("| --- " * 3_000 + "X"))
+        self.assertLess(time.perf_counter() - t0, 0.5)
 
 
 if __name__ == "__main__":

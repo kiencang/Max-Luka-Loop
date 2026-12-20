@@ -15,11 +15,15 @@ from path_guards import (
     is_reparse_point,
 )
 
+_TAG_ATTRS = r"""(?:[^>"']++|"[^"]*"|'[^']*')*+"""
+_TAG_ATTRS_LAZY = r"""(?:[^>"']|"[^"]*"|'[^']*')*?"""
 _HTML_IGNORED_SEGMENTS_RX = re.compile(
-    r"(?is)<!--.*?-->|<script\b[^>]*>.*?</script>|<style\b[^>]*>.*?</style>|<textarea\b[^>]*>.*?</textarea>"
+    rf"(?is)<!--.*?-->|<script\b{_TAG_ATTRS}>.*?</script>|<style\b{_TAG_ATTRS}>.*?</style>|<textarea\b{_TAG_ATTRS}>.*?</textarea>"
 )
-_SCRIPT_BODY_RX = re.compile(r"(?is)<script\b[^>]*>(.*?)</script>")
-_CSP_META_TAG_RX = re.compile(r"""(?is)<meta\b[^>]*\bdata-max-luka-csp\s*=\s*["']1["'][^>]*>\s*""")
+_SCRIPT_BODY_RX = re.compile(rf"(?is)<script\b{_TAG_ATTRS}>(.*?)</script>")
+_CSP_META_TAG_RX = re.compile(rf"""(?is)<meta\b{_TAG_ATTRS_LAZY}\bdata-max-luka-csp\s*=\s*["']1["']{_TAG_ATTRS}>\s*""")
+_HEAD_OPEN_TAG_RX = re.compile(rf"(?i)<head\b{_TAG_ATTRS}>")
+_BODY_OPEN_TAG_RX = re.compile(rf"(?i)<body\b{_TAG_ATTRS}>")
 _CSP_SAFE_SOURCE_RX = re.compile(r"^https://[A-Za-z0-9.-]+/[A-Za-z0-9_.@/-]+$")
 
 
@@ -88,7 +92,7 @@ def inject_reader_shell(html_text: str, shell_path: Path | None = None) -> tuple
     dom_check = _HTML_IGNORED_SEGMENTS_RX.sub("", html_text)
     if (
         not re.search(r"(?i)</head>", dom_check)
-        or not re.search(r"(?i)<body\b[^>]*>", dom_check)
+        or not _BODY_OPEN_TAG_RX.search(dom_check)
         or not re.search(r"(?i)</body>", dom_check)
     ):
         raise ValueError("HTML must contain <head>...</head> and <body>...</body> for reader shell injection.")
@@ -117,7 +121,7 @@ def inject_reader_shell(html_text: str, shell_path: Path | None = None) -> tuple
     if not has_toolbar:
         out, _ = sub_outside_ignored(
             out,
-            re.compile(r"(?i)<body\b[^>]*>"),
+            _BODY_OPEN_TAG_RX,
             lambda m: f"{m.group(0)}\n{shell_toolbar}",
             count=1,
         )
@@ -213,7 +217,7 @@ def inject_csp_meta(
     meta_tag = f'<meta http-equiv="Content-Security-Policy" data-max-luka-csp="1" content="{policy}">'
     updated, count = sub_outside_ignored(
         cleaned,
-        re.compile(r"(?i)<head\b[^>]*>"),
+        _HEAD_OPEN_TAG_RX,
         lambda m: f"{m.group(0)}\n{meta_tag}",
         count=1,
     )

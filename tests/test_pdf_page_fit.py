@@ -90,6 +90,22 @@ class TestPageFitCopy(unittest.TestCase):
         existing = pdfx.build_page_fit_html(_doc(head="<base href='x/'>"), Path(tempfile.gettempdir()))
         self.assertEqual(existing.count("<base"), 1, "an author <base> is left alone")
 
+    def test_quoted_gt_in_head_style_meta_and_section_attributes(self) -> None:
+        csp = (
+            '<meta data-note="m>1" http-equiv="Content-Security-Policy" data-max-luka-csp="1" '
+            "content=\"default-src 'none'; script-src 'none';\">"
+        )
+        html = (
+            '<!DOCTYPE html><html><head data-note="h>1">'
+            f'{csp}<style data-note="s>1">@media print {{ .x {{ color: red; }} }}</style></head>'
+            '<body><section data-note="p>1" class="pdf-page"><p>ok</p></section></body></html>'
+        )
+        self.assertEqual(pdfx.count_layout_pages(html), 1)
+        out = pdfx.build_page_fit_html(html)
+        self.assertIn("@media not all { .x { color: red; } }", out)
+        self.assertNotIn("script-src 'none'", out)
+        self.assertIn('<style data-note="s>1">', out)
+
 
 def _browser() -> str | None:
     return pdfx.find_headless_browser() if sys.platform == "win32" else None

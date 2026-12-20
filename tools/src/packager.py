@@ -20,6 +20,7 @@ from output_paths import (
 from path_guards import (
     assert_local_no_unc_path,
     assert_safe_output_path,
+    is_reparse_point,
     resolve_safe_sub_image_path,
     validate_clean_dir,
 )
@@ -67,6 +68,8 @@ def embed_images_and_package(
     assert_local_no_unc_path(clean_dir, "-CleanDir")
 
     raw_in = str(html_path or "").strip()
+    if raw_in and is_reparse_point(raw_in):
+        raise ValueError(f"Refusing -HtmlPath that is a symlink/junction (ReparsePoint): {html_path}")
     if not raw_in or not os.path.isfile(raw_in):
         raise FileNotFoundError(f"HTML file not found: {html_path}")
     abs_html = Path(os.path.abspath(raw_in))

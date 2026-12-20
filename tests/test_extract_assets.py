@@ -885,6 +885,35 @@ class TestExtractAssetsFallbackAndOptimizer(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid crop box"):
             iops.crop_from_json(bad_box, crops_dir)
 
+        # Non-.json, oversized spec file, and oversized items count rejections
+        bad_ext = self.tmp_dir / "bad_spec.txt"
+        bad_ext.write_text("[]", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, r"\.json"):
+            iops.crop_from_json(bad_ext, crops_dir)
+
+        big_spec = self.tmp_dir / "big_spec.json"
+        big_spec.write_text(json.dumps([{"page_png": str(src_png), "box": [0.1, 0.1, 0.9, 0.9], "out_name": "a.png"}]), encoding="utf-8")
+        orig_max_bytes = iops.MAX_CROP_SPEC_BYTES
+        try:
+            iops.MAX_CROP_SPEC_BYTES = 16
+            with self.assertRaisesRegex(ValueError, "oversized"):
+                iops.crop_from_json(big_spec, crops_dir)
+        finally:
+            iops.MAX_CROP_SPEC_BYTES = orig_max_bytes
+
+        many_spec = self.tmp_dir / "many_spec.json"
+        many_spec.write_text(
+            json.dumps([{"page_png": str(src_png), "box": [0.1, 0.1, 0.9, 0.9], "out_name": f"f{i}.png"} for i in range(3)]),
+            encoding="utf-8",
+        )
+        orig_max_items = iops.MAX_CROP_ITEMS
+        try:
+            iops.MAX_CROP_ITEMS = 2
+            with self.assertRaisesRegex(ValueError, "safety limit"):
+                iops.crop_from_json(many_spec, crops_dir)
+        finally:
+            iops.MAX_CROP_ITEMS = orig_max_items
+
     def test_optimize_image_bytes_core_modes(self) -> None:
         # 1. Rich noisy photo PNG (300x200) -> resized to 200 & compressed to JPEG
         photo_png = self.tmp_dir / "photo.png"
@@ -1222,6 +1251,37 @@ class TestPathGuardsModule(unittest.TestCase):
                     pg.assert_safe_output_path(real_sub / "new.html", "OutHtmlPath", is_directory=False),
                     Path(os.path.abspath(real_sub / "new.html")),
                 )
+
+    def test_input_pdf_html_and_crop_spec_block_reparse_points(self) -> None:
+        from unittest import mock
+
+        import figure_detector.extract as fde
+
+        sample_pdf = self.tmp_dir / "in.pdf"
+        sample_pdf.write_bytes(b"%PDF-1.4\n")
+        sample_html = self.tmp_dir / "in.html"
+        sample_html.write_text("<!DOCTYPE html><html><head></head><body><p>ok</p></body></html>", encoding="utf-8")
+        sample_spec = self.tmp_dir / "spec.json"
+        sample_spec.write_text("[]", encoding="utf-8")
+
+        with mock.patch.object(fde, "is_reparse_point", return_value=True):
+            with self.assertRaisesRegex(ValueError, "symlink/junction"):
+                fde.extract_images(sample_pdf, self.tmp_dir / "assets")
+        with mock.patch.object(iops, "is_reparse_point", return_value=True):
+            with self.assertRaisesRegex(ValueError, "symlink/junction"):
+                iops.render_pages(sample_pdf, self.tmp_dir / "pages")
+            with self.assertRaisesRegex(ValueError, "symlink/junction"):
+                iops.crop_from_json(sample_spec, self.tmp_dir / "crops")
+        with mock.patch.object(pkg, "is_reparse_point", return_value=True):
+            with self.assertRaisesRegex(ValueError, "symlink/junction"):
+                pkg.embed_images_and_package(
+                    html_path=sample_html,
+                    optimize_image_bytes_fn=iops._optimize_image_bytes,
+                    out_html_path=str(self.tmp_dir / "out.html"),
+                )
+        with mock.patch.object(pdfx, "is_reparse_point", return_value=True):
+            with self.assertRaisesRegex(ValueError, "symlink/junction"):
+                pdfx.html_to_pdf(sample_html, out_pdf_path=self.tmp_dir / "out.pdf")
 
     def test_crop_roots_and_safe_clean_dir(self) -> None:
         allowed_dir = self.tmp_dir / "work" / "pages"
@@ -1996,7 +2056,8 @@ class TestHtmlPackagerCoreAndTranscript(unittest.TestCase):
             r'<p>Ta có \( x = 1 \), xem điều kiện #1</p>'
             r'<p>Xem mục #1 <strong>ngay</strong>.</p>'
             r'<table><tr><td>#1</td><td>{a, b}</td></tr></table>'
-            '<svg><defs><circle id="dot" r="2"/></defs><use href="#dot"/></svg>'
+            '<svg><defs><circle id="dot" r="2"/><linearGradient id="g1"/><marker id="arrow"/></defs>'
+            '<use href="#dot"/><rect fill="url(#g1)" marker-end="url(#arrow)"/></svg>'
             "</body></html>"
         )
         qa.run_html_qa_check(good_html, skip_table_wrapper_check=True)
@@ -2272,6 +2333,21 @@ class TestHtmlPackagerCoreAndTranscript(unittest.TestCase):
                     ("split by an HTML comment", r'\mml<!-- -->Token{mi}[href="search-ms:q"]{x}', r"\\mmlToken"),
                 )
             ],
+            *[
+                (
+                    f"SVG presentation attribute {attr} external url()",
+                    f'<!DOCTYPE html><html><head></head><body><svg><rect {attr}="{val}"/></svg></body></html>',
+                    r"Disallowed external resource reference\(s\)",
+                )
+                for attr, val in (
+                    ("fill", "url(https://evil.example/ping.svg#x)"),
+                    ("stroke", "url('http://evil.example/s.svg#x')"),
+                    ("filter", "url(//evil.example/f.svg#x)"),
+                    ("clip-path", "url(file:///etc/passwd)"),
+                    ("mask", r"url(\68 ttps://evil.example/m.svg#x)"),
+                    ("marker-end", "url(https://fonts.googleapis.com/css?leak=1)"),
+                )
+            ],
             (
                 "LaTeX bare \\url in prose outside <code>",
                 '<!DOCTYPE html><html><head><script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script></head>'
@@ -2334,6 +2410,48 @@ class TestHtmlPackagerCoreAndTranscript(unittest.TestCase):
         self.assertIn("script-src 'none';", layout_txt)
         # Re-packaging stays idempotent (single CSP meta tag)
         self.assertEqual(layout_txt.count('data-max-luka-csp="1"'), 1)
+
+        # 4b. Quoted `>` inside <head> / <body> / <script> attributes must never break CSP, reader shell, or MathJax guard
+        from html.parser import HTMLParser
+
+        class _MetaCollector(HTMLParser):
+            def __init__(self) -> None:
+                super().__init__()
+                self.csp_metas: list[dict[str, str | None]] = []
+
+            def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+                if tag == "meta":
+                    amap = dict(attrs)
+                    if amap.get("data-max-luka-csp") == "1":
+                        self.csp_metas.append(amap)
+
+        for head_open, body_open in (
+            ('<head data-note="a>b">', '<body data-note="b>c">'),
+            ("<head data-note='a>b'>", "<body data-note='b>c'>"),
+        ):
+            gt_draft = self.tmp_dir / "csp_gt_draft.html"
+            gt_draft.write_text(
+                f"<!DOCTYPE html><html>{head_open}<title>T</title>"
+                '<script data-note="x>y" id="MathJax-script" async '
+                'src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>'
+                f"</head>{body_open}<p>\\( x &lt; y \\)</p></body></html>",
+                encoding="utf-8",
+            )
+            gt_out, _ = pkg.embed_images_and_package(
+                html_path=gt_draft,
+                optimize_image_bytes_fn=iops._optimize_image_bytes,
+                out_html_path=str(self.tmp_dir / "norm_csp_gt.html"),
+                preserve_layout=False,
+            )
+            gt_txt = gt_out.read_text(encoding="utf-8")
+            mc = _MetaCollector()
+            mc.feed(gt_txt)
+            mc.close()
+            self.assertEqual(len(mc.csp_metas), 1, f"CSP meta swallowed for {head_open}")
+            self.assertEqual(mc.csp_metas[0].get("http-equiv"), "Content-Security-Policy")
+            self.assertIn(f"{body_open}\n", gt_txt)
+            self.assertIn("data-max-luka-mathjax-guard", gt_txt)
+            self.assertLess(gt_txt.index("data-max-luka-mathjax-guard"), gt_txt.index("MathJax-script"))
 
         # 5. Manifest stdout neutralizes delimiter spoofing & control characters
         from io import StringIO

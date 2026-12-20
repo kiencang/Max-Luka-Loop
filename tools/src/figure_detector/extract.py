@@ -175,6 +175,8 @@ def extract_images(
     """
     _ensure_pymupdf()
     assert_local_no_unc_path(pdf_path, "ResolvedPdf")
+    if is_reparse_point(pdf_path):
+        raise ValueError(f"Refusing ResolvedPdf that is a symlink/junction (ReparsePoint): {pdf_path}")
     if not pdf_path.is_file():
         raise FileNotFoundError(f"PDF file not found: {pdf_path}")
     if dpi < 36 or dpi > 1200:

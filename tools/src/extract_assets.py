@@ -49,7 +49,7 @@ from chunk_ops import (
 from figure_detector import extract_images
 from image_ops import _optimize_image_bytes, crop_from_json, render_pages
 from packager import embed_images_and_package
-from path_guards import assert_local_no_unc_path
+from path_guards import assert_local_no_unc_path, is_reparse_point
 from pdf_export import html_to_pdf
 from transcript import find_latest_pdf_in_transcript
 
@@ -121,6 +121,8 @@ def _add_extract_args(ap: argparse.ArgumentParser) -> None:
 def _run_extract(args: argparse.Namespace) -> None:
     if args.pdf is not None and str(args.pdf).strip():
         assert_local_no_unc_path(args.pdf, "-PdfPath")
+        if is_reparse_point(args.pdf):
+            raise ValueError(f"Refusing -PdfPath that is a symlink/junction (ReparsePoint): {args.pdf}")
         if not args.pdf.is_file():
             raise FileNotFoundError(f"Resolved PDF file does not exist: {args.pdf}")
         target_pdf = Path(os.path.abspath(str(args.pdf)))
