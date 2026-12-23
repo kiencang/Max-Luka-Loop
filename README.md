@@ -6,6 +6,7 @@ Công cụ cho AI Agent trên Windows: dịch tài liệu PDF từ tiếng Anh s
 
 > [!TIP]
 > ### ⬇️ Tải Max Luka Loop: [max-luka-loop-win-x64.zip](https://github.com/kiencang/Max-Luka-Loop/releases/latest/download/max-luka-loop-win-x64.zip)
+> ![Tổng lượt tải](https://img.shields.io/github/downloads/kiencang/Max-Luka-Loop/total?label=L%C6%B0%E1%BB%A3t%20t%E1%BA%A3i&color=brightgreen)<br>
 > Luôn là bản mới nhất. Nếu mở trang [GitHub Releases](https://github.com/kiencang/Max-Luka-Loop/releases), hãy chọn tệp **`max-luka-loop-win-x64.zip`** trong mục **Assets**, không tải `Source code (zip)` vì gói mã nguồn thô từ Git không kèm sẵn `extract_assets.exe`.
 
 > [!IMPORTANT]
